@@ -109,12 +109,6 @@ class StartActivity : ComponentActivity() {
         }
 
         card {
-            addView(label("Room", 18f, 650))
-            addView(label("The room is scanned on entry so you can pin windows to walls or push them far away. Camera images never leave the phone.", 15f, 400, 0.8f).apply { setPadding(0, dp(6), 0, dp(6)) })
-            addView(toggle("Scan the room on entry", prefs.room) { prefs.room = it })
-        }
-
-        card {
             addView(label("Demo video", 18f, 650))
             addView(label(
                 "When on, the headset view is recorded as a flat, sharp 1080p video for the whole VR session (no audio). " +
