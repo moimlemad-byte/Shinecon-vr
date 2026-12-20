@@ -103,7 +103,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         private boolean touchController = true;
         private int renderQuality = 1;
 
-        DockOverlay() { super(MainActivity.this); setLayerType(View.LAYER_TYPE_SOFTWARE, null); loadLaunchableApps(); }
+        DockOverlay() { super(MainActivity.this); setLayerType(View.LAYER_TYPE_SOFTWARE, null); setFocusable(true); setFocusableInTouchMode(true); loadLaunchableApps(); requestFocus(); }
 
         private void loadLaunchableApps() {
             Intent query = new Intent(Intent.ACTION_MAIN, null);
