@@ -22,11 +22,14 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import android.widget.FrameLayout;
+import android.content.pm.PackageManager;
 
 public class MainActivity extends Activity implements SensorEventListener {
     private SensorManager sensorManager;
     private Sensor rotationSensor;
     private VrView vrView;
+    private CameraPreview cameraPreview;
+    private boolean passthroughMode = false;
     private final float[] rotationMatrix = new float[9];
     private final float[] orientation = new float[3];
     private float yawZero = 0f, pitchZero = 0f;
@@ -57,10 +60,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         curvedScreen = prefs.getBoolean("curved_screen", false);
         screenVisible = prefs.getBoolean("screen_visible", true);
         screenScale = prefs.getFloat("screen_scale", 1.0f);
-        weatherMode=prefs.getInt("weather_mode",1); secondScreen=prefs.getBoolean("second_screen",false); screenAspect=prefs.getFloat("screen_aspect",1.777f); stereoMode=prefs.getBoolean("stereo_mode",true); renderQuality=prefs.getInt("render_quality",1); screenOffsetX=prefs.getFloat("screen_offset_x",0f); screenOffsetY=prefs.getFloat("screen_offset_y",0f);
+        weatherMode=prefs.getInt("weather_mode",1); secondScreen=prefs.getBoolean("second_screen",false); screenAspect=prefs.getFloat("screen_aspect",1.777f); stereoMode=prefs.getBoolean("stereo_mode",true); passthroughMode=prefs.getBoolean("passthrough_mode",false); renderQuality=prefs.getInt("render_quality",1); screenOffsetX=prefs.getFloat("screen_offset_x",0f); screenOffsetY=prefs.getFloat("screen_offset_y",0f);
         sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
         rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         FrameLayout root = new FrameLayout(this);
+        cameraPreview = new CameraPreview(this);
+        cameraPreview.setVisibility(View.GONE);
         vrView = new VrView(this);
         vrView.setEnvironment(prefs.getInt("environment", 0));
         vrView.setScreenScale(screenScale);
@@ -71,7 +76,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         vrView.setStereoMode(stereoMode);
         vrView.setScreenOffset(screenOffsetX,screenOffsetY);
         vrView.setRenderQuality(renderQuality);
+        root.addView(cameraPreview, new FrameLayout.LayoutParams(-1, -1));
         root.addView(vrView, new FrameLayout.LayoutParams(-1, -1));
+        if (passthroughMode) { vrView.setVisibility(View.GONE); cameraPreview.setVisibility(View.VISIBLE); }
         root.addView(new DockOverlay(), new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
     }
@@ -79,10 +86,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override protected void onResume() {
         super.onResume();
         vrView.onResume();
+        if (cameraPreview != null && passthroughMode && checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) cameraPreview.startCamera();
         if (rotationSensor != null) sensorManager.registerListener(this, rotationSensor, (powerSaving ? SensorManager.SENSOR_DELAY_UI : SensorManager.SENSOR_DELAY_GAME));
     }
     @Override protected void onPause() {
         if (sensorManager != null) sensorManager.unregisterListener(this);
+        if (cameraPreview != null) cameraPreview.stopCamera();
         if (vrView != null) vrView.onPause();
         super.onPause();
     }
@@ -93,6 +102,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (!pinned) vrView.setHeadOrientation(orientation[0] - yawZero, orientation[1] - pitchZero, orientation[2]);
     }
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 71 && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED && passthroughMode) cameraPreview.startCamera();
+        else if (requestCode == 71 && (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED)) android.widget.Toast.makeText(this, "يلزم السماح بالكاميرا لتشغيل وضع العالم الحقيقي", android.widget.Toast.LENGTH_LONG).show();
+    }
 
     private final class DockOverlay extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -201,7 +216,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             RectF mode=new RectF(cx+w*.29f,h*.045f,cx+w*.46f,h*.12f);
             p.setColor(0xE817222D); c.drawRoundRect(mode,14,14,p);
             p.setColor(0xFF72E0D0); p.setTextSize(Math.max(9,w*.017f));
-            c.drawText(stereoMode?"VR 3D":"شاشة كاملة",mode.centerX(),mode.centerY()+p.getTextSize()*.34f,p);
+            c.drawText(stereoMode?"VR 3D":(passthroughMode?"العالم الحقيقي":"شاشة كاملة"),mode.centerX(),mode.centerY()+p.getTextSize()*.34f,p);
         }
 
         private void drawEnvironmentPanel(Canvas c,float cx,float w,float h,float dockTop) {
@@ -329,9 +344,17 @@ public class MainActivity extends Activity implements SensorEventListener {
             float local=stereoMode?(x<half?x:x-half):x;
             float cx=w/2f,h=getHeight(),dockW=w*.88f,dockH=Math.max(74,h*.17f);
             if(y>=h*.045f && y<=h*.12f && local>=cx+w*.29f && local<=cx+w*.46f) {
-                stereoMode=!stereoMode;
-                prefs.edit().putBoolean("stereo_mode",stereoMode).apply();
+                if (stereoMode) { stereoMode=false; passthroughMode=true; }
+                else if (passthroughMode) { passthroughMode=false; stereoMode=false; }
+                else { stereoMode=true; passthroughMode=false; }
+                prefs.edit().putBoolean("stereo_mode",stereoMode).putBoolean("passthrough_mode",passthroughMode).apply();
                 vrView.setStereoMode(stereoMode);
+                vrView.setVisibility(passthroughMode ? View.GONE : View.VISIBLE);
+                cameraPreview.setVisibility(passthroughMode ? View.VISIBLE : View.GONE);
+                if (passthroughMode) {
+                    if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) cameraPreview.startCamera();
+                    else requestPermissions(new String[]{android.Manifest.permission.CAMERA}, 71);
+                } else cameraPreview.stopCamera();
                 invalidate(); return true;
             }
             float left=cx-dockW/2f,top=h-dockH-h*.055f;
