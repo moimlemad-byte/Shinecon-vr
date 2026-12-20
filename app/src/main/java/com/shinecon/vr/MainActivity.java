@@ -268,6 +268,33 @@ public class MainActivity extends Activity implements SensorEventListener {
             p.setStyle(Paint.Style.FILL);
         }
 
+
+        private void launchAppAt(float local,float y,float cx,float panelW,float panelH,float panelTop) {
+            if (launchableApps.isEmpty()) return;
+            float gap=8f, cellW=(panelW*.90f-gap*2f)/3f, cellH=panelH*.30f;
+            float startX=cx-panelW*.45f, startY=panelTop+panelH*.32f;
+            int col=(int)((local-startX)/(cellW+gap));
+            int row=(int)((y-startY)/(cellH+7f));
+            if(col<0||col>=3||row<0||row>=2) return;
+            float cardLeft=startX+col*(cellW+gap), cardTop=startY+row*(cellH+7f);
+            if(local<cardLeft||local>cardLeft+cellW||y<cardTop||y>cardTop+cellH) return;
+            int index=row*3+col;
+            if(index>=launchableApps.size()) return;
+            ResolveInfo info=launchableApps.get(index);
+            try {
+                Intent launch=getPackageManager().getLaunchIntentForPackage(info.activityInfo.packageName);
+                if(launch==null) {
+                    launch=new Intent(Intent.ACTION_MAIN);
+                    launch.addCategory(Intent.CATEGORY_LAUNCHER);
+                    launch.setClassName(info.activityInfo.packageName,info.activityInfo.name);
+                }
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(launch);
+            } catch(Exception ex) {
+                android.widget.Toast.makeText(MainActivity.this,"تعذر فتح التطبيق: "+info.loadLabel(getPackageManager()),android.widget.Toast.LENGTH_SHORT).show();
+            }
+        }
+
         @Override public boolean onTouchEvent(MotionEvent e) {
             if(e.getAction()!=MotionEvent.ACTION_UP) return true;
             float half=getWidth()/2f, x=e.getX(), y=e.getY();
@@ -288,7 +315,9 @@ public class MainActivity extends Activity implements SensorEventListener {
             } else if(y>=top-h*.29f && y<top-8) {
                 float panelW=w*.90f, panelH=h*.29f, panelLeft=cx-panelW/2f, panelTop=top-panelH-h*.035f;
                 if(local>=panelLeft && local<=panelLeft+panelW && y>=panelTop && y<=panelTop+panelH) {
-                    if(selected==0 && y>=panelTop+panelH*.38f && y<=panelTop+panelH*.81f) {
+                    if(selected==1) {
+                        launchAppAt(local,y,cx,panelW,panelH,panelTop);
+                    } else if(selected==0 && y>=panelTop+panelH*.38f && y<=panelTop+panelH*.81f) {
                         float itemW=(panelW*.90f-25f)/6f;
                         selectedEnvironment=Math.max(0,Math.min(5,(int)((local-(panelLeft+panelW*.05f))/(itemW+5f))));
                         vrView.setEnvironment(selectedEnvironment);
