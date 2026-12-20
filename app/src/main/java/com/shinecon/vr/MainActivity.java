@@ -174,11 +174,12 @@ public class MainActivity extends Activity implements SensorEventListener {
                 p.setColor(Color.WHITE); p.setTextSize(Math.max(9,w*.018f));
                 c.drawText(selected==3?"تثبيت / تحرير الاتجاه":"تبديل وضع الطاقة",cx,top+panelH*.89f,p);
             } else if(selected==2) {
-                p.setColor(0xFF293744); float[] bx={cx-panelW*.39f,cx-panelW*.13f,cx+panelW*.13f,cx+panelW*.39f};
-                for(int k=0;k<4;k++) c.drawRoundRect(new RectF(bx[k]-panelW*.105f,top+panelH*.77f,bx[k]+panelW*.105f,top+panelH*.94f),9,9,p);
-                p.setColor(Color.WHITE); p.setTextSize(Math.max(8,w*.016f));
+                p.setColor(0xFF293744); float[] bx={cx-panelW*.40f,cx-panelW*.20f,cx,cx+panelW*.20f,cx+panelW*.40f};
+                for(int k=0;k<5;k++) c.drawRoundRect(new RectF(bx[k]-panelW*.085f,top+panelH*.77f,bx[k]+panelW*.085f,top+panelH*.94f),8,8,p);
+                p.setColor(Color.WHITE); p.setTextSize(Math.max(7,w*.014f));
                 c.drawText("−",bx[0],top+panelH*.89f,p); c.drawText("نسبة",bx[1],top+panelH*.89f,p);
-                c.drawText(secondScreen?"إخفاء 2":"شاشة 2",bx[2],top+panelH*.89f,p); c.drawText("+",bx[3],top+panelH*.89f,p);
+                c.drawText(curvedScreen?"مسطح":"منحني",bx[2],top+panelH*.89f,p);
+                c.drawText(secondScreen?"إخفاء 2":"شاشة 2",bx[3],top+panelH*.89f,p); c.drawText("+",bx[4],top+panelH*.89f,p);
             }
         }
 
@@ -235,9 +236,10 @@ public class MainActivity extends Activity implements SensorEventListener {
                         screenVisible=!screenVisible; MainActivity.this.screenVisible=screenVisible; vrView.setScreenVisible(screenVisible); prefs.edit().putBoolean("screen_visible",screenVisible).apply();
                     } else if(selected==2 && y>=panelTop+panelH*.76f) {
                         float rel=local-cx;
-                        if(rel < -panelW*.27f) screenScale=Math.max(.65f,screenScale-.1f);
-                        else if(rel > panelW*.27f) screenScale=Math.min(1.45f,screenScale+.1f);
-                        else if(rel<0) { screenAspect=screenAspect>2.0f?1.333f:(screenAspect<1.5f?1.777f:2.333f); vrView.setScreenAspect(screenAspect); prefs.edit().putFloat("screen_aspect",screenAspect).apply(); }
+                        if(rel < -panelW*.30f) screenScale=Math.max(.65f,screenScale-.1f);
+                        else if(rel > panelW*.30f) screenScale=Math.min(1.45f,screenScale+.1f);
+                        else if(rel < -panelW*.10f) { screenAspect=screenAspect>2.0f?1.333f:(screenAspect<1.5f?1.777f:2.333f); vrView.setScreenAspect(screenAspect); prefs.edit().putFloat("screen_aspect",screenAspect).apply(); }
+                        else if(rel < panelW*.10f) { curvedScreen=!curvedScreen; vrView.setCurvedScreen(curvedScreen); prefs.edit().putBoolean("curved_screen",curvedScreen).apply(); }
                         else { secondScreen=!secondScreen; vrView.setSecondScreen(secondScreen); prefs.edit().putBoolean("second_screen",secondScreen).apply(); }
                         vrView.setScreenScale(screenScale); prefs.edit().putFloat("screen_scale",screenScale).apply();
                     } else if(selected==3 && y>=panelTop+panelH*.76f) {
