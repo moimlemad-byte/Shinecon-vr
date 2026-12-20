@@ -10,4 +10,7 @@ public class VrView extends GLSurfaceView {
  public void setScreenScale(float v){renderer.setScreenScale(v);}
  public void setCurvedScreen(boolean v){renderer.setCurvedScreen(v);}
  public void setEffectsEnabled(boolean v){renderer.setEffectsEnabled(v);}
+ public void setWeatherMode(int v){renderer.setWeatherMode(v);}
+ public void setSecondScreen(boolean v){renderer.setSecondScreen(v);}
+ public void setScreenAspect(float v){renderer.setScreenAspect(v);}
 }
