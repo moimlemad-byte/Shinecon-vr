@@ -24,6 +24,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private final float[] orientation = new float[3];
     private float yawZero = 0f, pitchZero = 0f;
     private boolean powerSaving = true;
+    private boolean pinned = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -45,7 +46,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override protected void onResume() {
         super.onResume();
         vrView.onResume();
-        if (rotationSensor != null) sensorManager.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_GAME);
+        if (rotationSensor != null) sensorManager.registerListener(this, rotationSensor, (powerSaving ? SensorManager.SENSOR_DELAY_UI : SensorManager.SENSOR_DELAY_GAME));
     }
     @Override protected void onPause() {
         if (sensorManager != null) sensorManager.unregisterListener(this);
@@ -56,7 +57,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (event.sensor.getType() != Sensor.TYPE_ROTATION_VECTOR) return;
         SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values);
         SensorManager.getOrientation(rotationMatrix, orientation);
-        vrView.setHeadOrientation(orientation[0] - yawZero, orientation[1] - pitchZero, orientation[2]);
+        if (!pinned) vrView.setHeadOrientation(orientation[0] - yawZero, orientation[1] - pitchZero, orientation[2]);
     }
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
 
@@ -66,6 +67,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         private int selected = 0;
         private int selectedEnvironment = 0;
         private boolean screenVisible = true;
+        private boolean pinned = false;
         private boolean expanded = true;
 
         DockOverlay() { super(MainActivity.this); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
@@ -138,15 +140,15 @@ public class MainActivity extends Activity implements SensorEventListener {
             String[] lines;
             if(selected==1) lines=new String[]{"لا توجد تطبيقات مضافة بعد","إضافة التطبيقات ستتاح في مرحلة الربط"};
             else if(selected==2) lines=new String[]{screenVisible?"الشاشة الافتراضية: ظاهرة":"الشاشة الافتراضية: مخفية","اضغط لتبديل حالة الشاشة"};
-            else if(selected==3) lines=new String[]{"التحكم باللمس مفعل","دعم يد Bluetooth قيد التطوير"};
-            else lines=new String[]{"إعادة توسيط الرؤية","وضع الطاقة: "+(powerSaving?"توفير ذكي":"أداء أعلى")};
+            else if(selected==3) lines=new String[]{pinned?"الاتجاه مثبت":"الاتجاه غير مثبت","تثبيت اتجاه الرؤية أو تحريره"};
+            else lines=new String[]{"وضع الطاقة: "+(powerSaving?"توفير ذكي":"أداء أعلى"),"إعادة توسيط الرؤية"};
             p.setTextSize(Math.max(10,w*.021f)); p.setColor(0xFFD5E0E7);
             c.drawText(lines[0],cx,top+panelH*.53f,p);
             c.drawText(lines[1],cx,top+panelH*.70f,p);
-            if(selected==4) {
+            if(selected==3 || selected==4) {
                 p.setColor(0xFF246E69); c.drawRoundRect(new RectF(cx-panelW*.30f,top+panelH*.78f,cx+panelW*.30f,top+panelH*.94f),10,10,p);
-                p.setColor(Color.WHITE); p.setTextSize(Math.max(9,w*.018f));
-                c.drawText("تبديل وضع الطاقة",cx,top+panelH*.89f,p);
+                p.setColor(Color.WHITE); p.setTextSize(Math.max(9,w*.018f,p.getTextSize()));
+                c.drawText(selected==3?"تثبيت / تحرير الاتجاه":"تبديل وضع الطاقة",cx,top+panelH*.89f,p);
             } else if(selected==2) {
                 p.setColor(0xFF246E69); c.drawRoundRect(new RectF(cx-panelW*.30f,top+panelH*.78f,cx+panelW*.30f,top+panelH*.94f),10,10,p);
                 p.setColor(Color.WHITE); p.setTextSize(Math.max(9,w*.018f));
@@ -202,8 +204,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                         vrView.setEnvironment(selectedEnvironment);
                     } else if(selected==2 && y>=panelTop+panelH*.76f) {
                         screenVisible=!screenVisible;
+                    } else if(selected==3 && y>=panelTop+panelH*.76f) {
+                        pinned=!pinned;
                     } else if(selected==4 && y>=panelTop+panelH*.76f) {
                         powerSaving=!powerSaving;
+                        if(rotationSensor!=null) { sensorManager.unregisterListener(MainActivity.this); sensorManager.registerListener(MainActivity.this,rotationSensor,powerSaving?SensorManager.SENSOR_DELAY_UI:SensorManager.SENSOR_DELAY_GAME); }
                     } else if(selected==4) {
                         yawZero=orientation[0]; pitchZero=orientation[1];
                     }
