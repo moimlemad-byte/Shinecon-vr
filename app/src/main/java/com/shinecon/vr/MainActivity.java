@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -19,7 +20,6 @@ public class MainActivity extends Activity implements SensorEventListener {
     private SensorManager sensorManager;
     private Sensor rotationSensor;
     private VrView vrView;
-    private MenuOverlay menuOverlay;
     private final float[] rotationMatrix = new float[9];
     private final float[] orientation = new float[3];
 
@@ -33,12 +33,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         );
         sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
         rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
-
         FrameLayout root = new FrameLayout(this);
         vrView = new VrView(this);
         root.addView(vrView, new FrameLayout.LayoutParams(-1, -1));
-        menuOverlay = new MenuOverlay();
-        root.addView(menuOverlay, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(new DockOverlay(), new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
     }
 
@@ -47,86 +45,106 @@ public class MainActivity extends Activity implements SensorEventListener {
         vrView.onResume();
         if (rotationSensor != null) sensorManager.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_GAME);
     }
-
     @Override protected void onPause() {
         if (sensorManager != null) sensorManager.unregisterListener(this);
         if (vrView != null) vrView.onPause();
         super.onPause();
     }
-
     @Override public void onSensorChanged(SensorEvent event) {
         if (event.sensor.getType() != Sensor.TYPE_ROTATION_VECTOR) return;
         SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values);
         SensorManager.getOrientation(rotationMatrix, orientation);
         vrView.setHeadOrientation(orientation[0], orientation[1], orientation[2]);
     }
-
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
 
-    private final class MenuOverlay extends View {
-        private final Paint p = new Paint(3);
-        private final String[] tabs = {"البيئات", "تطبيقاتي", "الشاشة", "التحكم", "الإعدادات"};
+    private final class DockOverlay extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final String[] labels = {"البيئات", "تطبيقاتي", "الشاشة", "التحكم", "الإعدادات"};
         private int selected = 0;
-        private boolean visible = true;
-        private float panelTop, panelBottom, panelLeft, panelRight;
+        private boolean expanded = true;
 
-        MenuOverlay() { super(MainActivity.this); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        DockOverlay() { super(MainActivity.this); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
 
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             float half = getWidth() / 2f;
-            drawEyeMenu(canvas, 0, half);
-            drawEyeMenu(canvas, half, getWidth());
+            drawEye(canvas, 0, half);
+            drawEye(canvas, half, getWidth());
         }
 
-        private void drawEyeMenu(Canvas c, float left, float right) {
-            float w = right - left;
-            float cx = (left + right) / 2f;
-            float top = getHeight() * 0.25f;
-            float panelW = w * 0.82f;
-            float panelH = getHeight() * 0.50f;
-            panelLeft = cx - panelW / 2f; panelRight = cx + panelW / 2f;
-            panelTop = top; panelBottom = top + panelH;
-
-            if (!visible) {
-                p.setColor(0xCC14212B); c.drawRoundRect(new RectF(cx-w*.13f,getHeight()*.82f,cx+w*.13f,getHeight()*.91f),18,18,p);
-                p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.max(16,w*.035f));
-                c.drawText("القائمة  ☰",cx,getHeight()*.875f,p); return;
+        private void drawEye(Canvas c, float eyeLeft, float eyeRight) {
+            float w = eyeRight-eyeLeft, cx=(eyeLeft+eyeRight)/2f, h=getHeight();
+            float dockW=w*.88f, dockH=Math.max(62,h*.145f);
+            float left=cx-dockW/2f, top=h-dockH-h*.055f;
+            if (!expanded) {
+                RectF pill=new RectF(cx-w*.15f,h-h*.12f,cx+w*.15f,h-h*.035f);
+                p.setColor(0xEE17232E); c.drawRoundRect(pill,24,24,p);
+                p.setColor(0xFF56C7B5); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3);
+                c.drawRoundRect(new RectF(pill.left+8,pill.top+8,pill.right-8,pill.bottom-8),18,18,p);
+                p.setStyle(Paint.Style.FILL); p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER);
+                p.setTextSize(Math.max(13,w*.028f)); c.drawText("☰",cx,pill.centerY()+p.getTextSize()*.35f,p);
+                return;
             }
-
-            p.setColor(0xE817222D); c.drawRoundRect(new RectF(panelLeft,top,panelRight,top+panelH),24,24,p);
-            p.setColor(0xFF56C7B5); c.drawRoundRect(new RectF(panelLeft+12,top+12,panelRight-12,top+17),4,4,p);
-            p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.max(18,w*.045f));
-            c.drawText("SHINECON VR",cx,top+panelH*.17f,p);
-            p.setTextSize(Math.max(12,w*.025f)); p.setColor(0xFFB8C7D2);
-            c.drawText("اختر قسماً للمتابعة",cx,top+panelH*.27f,p);
-
-            float gap = 7, itemH = (panelH*.48f - gap*4)/5f;
-            float y = top + panelH*.34f;
-            for (int i=0;i<tabs.length;i++) {
-                float l=panelLeft+panelW*.07f, r=panelRight-panelW*.07f;
-                RectF item = new RectF(l,y+i*(itemH+gap),r,y+i*(itemH+gap)+itemH);
-                p.setColor(i==selected?0xFF246E69:0xFF293744);
-                c.drawRoundRect(item,12,12,p);
-                p.setColor(Color.WHITE); p.setTextSize(Math.max(13,w*.029f));
-                c.drawText(tabs[i],cx,item.centerY()+p.getTextSize()*.34f,p);
+            p.setColor(0xE817222D); c.drawRoundRect(new RectF(left,top,left+dockW,top+dockH),22,22,p);
+            float cell=dockW/5f;
+            for(int i=0;i<5;i++) {
+                float x=left+cell*(i+.5f), cy=top+dockH*.43f;
+                if(i==selected) {
+                    p.setColor(0xFF246E69);
+                    c.drawRoundRect(new RectF(x-cell*.39f,top+7,x+cell*.39f,top+dockH-7),16,16,p);
+                }
+                drawIcon(c,i,x,cy,Math.min(cell*.19f,dockH*.20f),i==selected?0xFF72E0D0:0xFFD4DEE5);
+                if(i==selected) {
+                    p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER);
+                    p.setTextSize(Math.max(11,w*.023f));
+                    c.drawText(labels[i],x,top+dockH*.88f,p);
+                }
             }
-            p.setColor(0xFF9EABB6); p.setTextSize(Math.max(10,w*.021f));
-            c.drawText("نسخة تجريبية • تحكم باللمس",cx,top+panelH*.93f,p);
+            p.setColor(0xFF9EABB6); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.max(9,w*.018f));
+            c.drawText("SHINECON VR",cx,top-9,p);
+        }
+
+        private void drawIcon(Canvas c,int type,float x,float y,float r,int color) {
+            p.setColor(color); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(2,r*.18f));
+            p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
+            switch(type) {
+                case 0: // landscape
+                    c.drawRoundRect(new RectF(x-r,y-r*.72f,x+r,y+r*.72f),4,4,p);
+                    Path mountain=new Path(); mountain.moveTo(x-r*.78f,y+r*.42f); mountain.lineTo(x-r*.15f,y-r*.25f);
+                    mountain.lineTo(x+r*.18f,y+r*.12f); mountain.lineTo(x+r*.48f,y-r*.18f); mountain.lineTo(x+r*.8f,y+r*.42f); c.drawPath(mountain,p);
+                    c.drawCircle(x+r*.48f,y-r*.42f,r*.12f,p); break;
+                case 1: // apps
+                    float d=r*.58f; c.drawRoundRect(new RectF(x-r,y-r,x-d*.15f,y-d*.15f),4,4,p);
+                    c.drawRoundRect(new RectF(x+d*.15f,y-r,x+r,y-d*.15f),4,4,p);
+                    c.drawRoundRect(new RectF(x-r,y+d*.15f,x-d*.15f,y+r),4,4,p);
+                    c.drawRoundRect(new RectF(x+d*.15f,y+d*.15f,x+r,y+r),4,4,p); break;
+                case 2: // screen
+                    c.drawRoundRect(new RectF(x-r,y-r*.65f,x+r,y+r*.65f),5,5,p);
+                    c.drawLine(x-r*.35f,y+r*.9f,x+r*.35f,y+r*.9f,p);
+                    c.drawLine(x,y+r*.65f,x,y+r*.9f,p); break;
+                case 3: // controller
+                    c.drawRoundRect(new RectF(x-r*1.15f,y-r*.55f,x+r*1.15f,y+r*.55f),r*.35f,r*.35f,p);
+                    c.drawLine(x-r*.65f,y,x-r*.25f,y,p); c.drawLine(x-r*.45f,y-r*.2f,x-r*.45f,y+r*.2f,p);
+                    c.drawCircle(x+r*.48f,y-r*.13f,r*.09f,p); c.drawCircle(x+r*.72f,y+r*.13f,r*.09f,p); break;
+                default: // settings
+                    c.drawCircle(x,y,r*.72f,p); c.drawCircle(x,y,r*.25f,p);
+                    for(int a=0;a<8;a++){ double t=a*Math.PI/4; float x1=x+(float)Math.cos(t)*r*.78f,y1=y+(float)Math.sin(t)*r*.78f;
+                        float x2=x+(float)Math.cos(t)*r*1.08f,y2=y+(float)Math.sin(t)*r*1.08f; c.drawLine(x1,y1,x2,y2,p); }
+            }
+            p.setStyle(Paint.Style.FILL);
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
-            if (e.getAction()!=MotionEvent.ACTION_UP) return true;
-            float x=e.getX(), y=e.getY(), half=getWidth()/2f;
-            float localX=x<half?x:x-half, w=half, cx=w/2f;
-            float top=getHeight()*.25f, panelH=getHeight()*.50f, panelW=w*.82f;
-            float left=cx-panelW/2f;
-            if (!visible) { visible=true; invalidate(); return true; }
-            if (localX>=left && localX<=left+panelW && y>=top+panelH*.34f && y<=top+panelH*.82f) {
-                float itemH=(panelH*.48f-28f)/5f;
-                float index=(y-(top+panelH*.34f))/(itemH+7f);
-                selected=Math.max(0,Math.min(4,(int)index));
-            } else if (y>getHeight()*.90f) visible=false;
+            if(e.getAction()!=MotionEvent.ACTION_UP) return true;
+            float half=getWidth()/2f, x=e.getX(), y=e.getY(), local=x<half?x:x-half;
+            float w=half,cx=w/2f,h=getHeight(),dockW=w*.88f,dockH=Math.max(62,h*.145f);
+            float left=cx-dockW/2f,top=h-dockH-h*.055f;
+            if(!expanded){ expanded=true; invalidate(); return true; }
+            if(y>=top-18 && y<=top+dockH+12 && local>=left && local<=left+dockW) {
+                int index=(int)((local-left)/(dockW/5f));
+                selected=Math.max(0,Math.min(4,index));
+            } else if(y>h*.90f) expanded=false;
             invalidate(); return true;
         }
     }
