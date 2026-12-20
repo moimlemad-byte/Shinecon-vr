@@ -421,14 +421,8 @@ class Scene(
             setHome(false)
             return
         }
-        if (shell.service == null) {
-            if (ShellClient.isReady()) {
-                waiting = app
-                host.reconnect()
-                toast("Connecting for ${app.label}; it will open when ready")
-            } else toast("Shizuku is off. Complete the steps on the start screen")
-            return
-        }
+        // No privileged bridge is available in the no-Shizuku build.
+        // Create the scene entry and let VrActivity route the app to Android's launcher.
         // No window is ever closed automatically, so unsaved work isn't lost.
         if (windows.size >= MAX_WINDOWS) {
             toast("Up to $MAX_WINDOWS windows can be open. Close one first")
