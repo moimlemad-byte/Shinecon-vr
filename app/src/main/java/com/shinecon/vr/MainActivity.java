@@ -120,6 +120,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         private boolean touchController = true;
         private int renderQuality = MainActivity.this.renderQuality;
         private int appPage = 0;
+        private int focusedAppSlot = 0;
 
         DockOverlay() { super(MainActivity.this); setLayerType(View.LAYER_TYPE_SOFTWARE, null); setFocusable(true); setFocusableInTouchMode(true); loadLaunchableApps(); requestFocus(); }
 
@@ -148,7 +149,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             for(int i=0;i<count;i++) {
                 int col=i%3,row=i/3; float x=cx-panelW*.45f+col*(cellW+gap), y=top+panelH*.32f+row*(cellH+7);
                 RectF card=new RectF(x,y,x+cellW,y+cellH);
-                p.setColor(0xFF293744); c.drawRoundRect(card,10,10,p);
+                p.setColor((i==focusedAppSlot)?0xFF246E69:0xFF293744); c.drawRoundRect(card,10,10,p);
+                if(i==focusedAppSlot){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3f);p.setColor(0xFF72E0D0);c.drawRoundRect(card,10,10,p);p.setStyle(Paint.Style.FILL);}
                 Drawable icon=launchableApps.get(startIndex+i).loadIcon(getPackageManager());
                 int side=(int)Math.min(cellH*.52f,cellW*.22f);
                 icon.setBounds((int)(card.centerX()-side/2f),(int)(y+5),(int)(card.centerX()+side/2f),(int)(y+5+side));
@@ -322,18 +324,25 @@ public class MainActivity extends Activity implements SensorEventListener {
             if(local<cardLeft||local>cardLeft+cellW||y<cardTop||y>cardTop+cellH) return;
             int index=appPage*6+row*3+col;
             if(index>=launchableApps.size()) return;
+            focusedAppSlot=index%6;
+            launchAppIndex(index);
+        }
+
+        private void launchAppIndex(int index) {
+            if(index<0 || index>=launchableApps.size()) return;
             ResolveInfo info=launchableApps.get(index);
             try {
-                Intent launch=getPackageManager().getLaunchIntentForPackage(info.activityInfo.packageName);
-                if(launch==null) {
-                    launch=new Intent(Intent.ACTION_MAIN);
-                    launch.addCategory(Intent.CATEGORY_LAUNCHER);
-                    launch.setClassName(info.activityInfo.packageName,info.activityInfo.name);
-                }
+                Intent launch=new Intent(Intent.ACTION_MAIN);
+                launch.addCategory(Intent.CATEGORY_LAUNCHER);
+                launch.setClassName(info.activityInfo.packageName,info.activityInfo.name);
                 launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(launch);
+            } catch(android.content.ActivityNotFoundException ex) {
+                android.widget.Toast.makeText(MainActivity.this,"هذا التطبيق لا يوفّر شاشة تشغيل متاحة",android.widget.Toast.LENGTH_LONG).show();
+            } catch(SecurityException ex) {
+                android.widget.Toast.makeText(MainActivity.this,"منع Android تشغيل هذا التطبيق من هنا",android.widget.Toast.LENGTH_LONG).show();
             } catch(Exception ex) {
-                android.widget.Toast.makeText(MainActivity.this,"تعذر فتح التطبيق: "+info.loadLabel(getPackageManager()),android.widget.Toast.LENGTH_SHORT).show();
+                android.widget.Toast.makeText(MainActivity.this,"تعذر فتح التطبيق: "+info.loadLabel(getPackageManager()),android.widget.Toast.LENGTH_LONG).show();
             }
         }
 
@@ -414,15 +423,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         @Override public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
             if(keyCode==android.view.KeyEvent.KEYCODE_DPAD_LEFT) { selected=Math.max(0,selected-1); invalidate(); return true; }
             if(keyCode==android.view.KeyEvent.KEYCODE_DPAD_RIGHT) { selected=Math.min(4,selected+1); invalidate(); return true; }
-            if(keyCode==android.view.KeyEvent.KEYCODE_DPAD_UP && selected==1) { appPage=Math.max(0,appPage-1); invalidate(); return true; }
-            if(keyCode==android.view.KeyEvent.KEYCODE_DPAD_DOWN && selected==1) { appPage=Math.min(Math.max(0,(launchableApps.size()-1)/6),appPage+1); invalidate(); return true; }
+            if(selected==1 && keyCode==android.view.KeyEvent.KEYCODE_DPAD_LEFT) { focusedAppSlot=Math.max(0,focusedAppSlot-1); invalidate(); return true; }
+            if(selected==1 && keyCode==android.view.KeyEvent.KEYCODE_DPAD_RIGHT) { focusedAppSlot=Math.min(5,focusedAppSlot+1); invalidate(); return true; }
+            if(selected==1 && keyCode==android.view.KeyEvent.KEYCODE_DPAD_UP) { appPage=Math.max(0,appPage-1); invalidate(); return true; }
+            if(selected==1 && keyCode==android.view.KeyEvent.KEYCODE_DPAD_DOWN) { appPage=Math.min(Math.max(0,(launchableApps.size()-1)/6),appPage+1); invalidate(); return true; }
             if(keyCode==android.view.KeyEvent.KEYCODE_ENTER || keyCode==android.view.KeyEvent.KEYCODE_DPAD_CENTER || keyCode==android.view.KeyEvent.KEYCODE_BUTTON_A) {
                 if(selected==0) { selectedEnvironment=(selectedEnvironment+1)%6; vrView.setEnvironment(selectedEnvironment); prefs.edit().putInt("environment",selectedEnvironment).apply(); }
                 else if(selected==1 && !launchableApps.isEmpty()) {
-                    int idx=Math.min(appPage*6,launchableApps.size()-1);
-                    ResolveInfo info=launchableApps.get(idx);
-                    Intent launch=getPackageManager().getLaunchIntentForPackage(info.activityInfo.packageName);
-                    if(launch!=null) { try { startActivity(launch); } catch(Exception ex) { android.widget.Toast.makeText(MainActivity.this,"تعذر فتح التطبيق",android.widget.Toast.LENGTH_SHORT).show(); } }
+                    launchAppIndex(Math.min(appPage*6+focusedAppSlot,launchableApps.size()-1));
                 } else if(selected==3) { MainActivity.this.pinned=!MainActivity.this.pinned; prefs.edit().putBoolean("pinned",MainActivity.this.pinned).apply(); }
                 else if(selected==4) { yawZero=orientation[0]; pitchZero=orientation[1]; vrView.setHeadOrientation(0f,0f,0f); }
                 invalidate(); return true;
