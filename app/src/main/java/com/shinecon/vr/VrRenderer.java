@@ -11,6 +11,7 @@ import javax.microedition.khronos.opengles.GL10;
 public class VrRenderer implements GLSurfaceView.Renderer {
     private volatile float yaw, pitch, roll;
     private volatile int environment = 0;
+    private int surfaceWidth, surfaceHeight;
     private int program, posHandle, yawHandle, pitchHandle, eyeHandle, envHandle;
     private FloatBuffer vertices;
     private static final String VERTEX =
@@ -21,7 +22,7 @@ public class VrRenderer implements GLSurfaceView.Renderer {
         "float star(vec2 p){vec2 g=floor(p*vec2(180.0,70.0));float h=hash(g);vec2 f=fract(p*vec2(180.0,70.0))-0.5;return step(0.9975,h)*smoothstep(0.20,0.0,length(f));}"+
         "float ridge(float x){return 0.18+0.10*sin(x*3.1)+0.055*sin(x*7.3+1.4)+0.025*sin(x*15.0);}"+
         "void main(){"+
-        "float lon=(vUv.x-0.5)*6.2831853+uYaw+uEye; float lat=(vUv.y-0.5)*3.1415926+uPitch;"+
+        "float lon=(vUv.x-0.5)*1.90+uYaw+uEye; float lat=(vUv.y-0.5)*1.25+uPitch;"+
         "float x=lon; float y=lat; float horizon=-0.04; vec3 skyA; vec3 skyB; vec3 ground;"+
         "if(uEnv==0){skyA=vec3(0.008,0.018,0.055);skyB=vec3(0.035,0.12,0.13);ground=vec3(0.012,0.055,0.035);}"+
         "else if(uEnv==1){skyA=vec3(0.025,0.045,0.11);skyB=vec3(0.42,0.19,0.09);ground=vec3(0.10,0.065,0.035);}"+
@@ -52,9 +53,9 @@ public class VrRenderer implements GLSurfaceView.Renderer {
         GLES20.glDisable(GLES20.GL_DEPTH_TEST);GLES20.glDisable(GLES20.GL_CULL_FACE);
     }
     private int compile(int type,String source){int sh=GLES20.glCreateShader(type);GLES20.glShaderSource(sh,source);GLES20.glCompileShader(sh);int[] ok=new int[1];GLES20.glGetShaderiv(sh,GLES20.GL_COMPILE_STATUS,ok,0);if(ok[0]==0){GLES20.glDeleteShader(sh);return 0;}return sh;}
-    @Override public void onSurfaceChanged(GL10 gl,int w,int h){GLES20.glViewport(0,0,w,h);}
+    @Override public void onSurfaceChanged(GL10 gl,int w,int h){surfaceWidth=w;surfaceHeight=h;GLES20.glViewport(0,0,w,h);}
     @Override public void onDrawFrame(GL10 gl){if(program==0)return;GLES20.glUseProgram(program);vertices.position(0);GLES20.glEnableVertexAttribArray(posHandle);GLES20.glVertexAttribPointer(posHandle,2,GLES20.GL_FLOAT,false,0,vertices);
-        int[] vp=new int[4];GLES20.glGetIntegerv(GLES20.GL_VIEWPORT,vp,0);int width=vp[2],height=vp[3];int eyeW=width/2;
+        int width=surfaceWidth,height=surfaceHeight;int eyeW=width/2;
         drawEye(0,eyeW,-0.012f,height);drawEye(eyeW,width-eyeW,0.012f,height);GLES20.glDisableVertexAttribArray(posHandle);
     }
     private void drawEye(int x,int w,float eye,int h){GLES20.glViewport(x,0,w,h);GLES20.glUniform1f(yawHandle,yaw);GLES20.glUniform1f(pitchHandle,pitch);GLES20.glUniform1f(eyeHandle,eye);GLES20.glUniform1i(envHandle,environment);GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP,0,4);}
