@@ -37,6 +37,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private int weatherMode=1;
     private boolean secondScreen=false;
     private boolean stereoMode=true;
+    private int renderQuality=1;
     private float screenAspect=1.777f;
     private float screenOffsetX=0f, screenOffsetY=0f;
     private SharedPreferences prefs;
@@ -56,7 +57,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         curvedScreen = prefs.getBoolean("curved_screen", false);
         screenVisible = prefs.getBoolean("screen_visible", true);
         screenScale = prefs.getFloat("screen_scale", 1.0f);
-        weatherMode=prefs.getInt("weather_mode",1); secondScreen=prefs.getBoolean("second_screen",false); screenAspect=prefs.getFloat("screen_aspect",1.777f); stereoMode=prefs.getBoolean("stereo_mode",true); screenOffsetX=prefs.getFloat("screen_offset_x",0f); screenOffsetY=prefs.getFloat("screen_offset_y",0f);
+        weatherMode=prefs.getInt("weather_mode",1); secondScreen=prefs.getBoolean("second_screen",false); screenAspect=prefs.getFloat("screen_aspect",1.777f); stereoMode=prefs.getBoolean("stereo_mode",true); renderQuality=prefs.getInt("render_quality",1); screenOffsetX=prefs.getFloat("screen_offset_x",0f); screenOffsetY=prefs.getFloat("screen_offset_y",0f);
         sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
         rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         FrameLayout root = new FrameLayout(this);
@@ -69,6 +70,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         vrView.setScreenVisible(screenVisible);
         vrView.setStereoMode(stereoMode);
         vrView.setScreenOffset(screenOffsetX,screenOffsetY);
+        vrView.setRenderQuality(renderQuality);
         root.addView(vrView, new FrameLayout.LayoutParams(-1, -1));
         root.addView(new DockOverlay(), new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
@@ -101,7 +103,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         private boolean expanded = true;
         private final ArrayList<ResolveInfo> launchableApps = new ArrayList<>();
         private boolean touchController = true;
-        private int renderQuality = 1;
+        private int renderQuality = MainActivity.this.renderQuality;
+        private int appPage = 0;
 
         DockOverlay() { super(MainActivity.this); setLayerType(View.LAYER_TYPE_SOFTWARE, null); setFocusable(true); setFocusableInTouchMode(true); loadLaunchableApps(); requestFocus(); }
 
@@ -122,23 +125,34 @@ public class MainActivity extends Activity implements SensorEventListener {
                 p.setColor(0xFFD5E0E7); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.max(14,w*.026f));
                 c.drawText("لم يتم العثور على تطبيقات",cx,top+panelH*.58f,p); return;
             }
-            int count=Math.min(6,launchableApps.size());
+            int pageCount=Math.max(1,(launchableApps.size()+5)/6);
+            appPage=Math.max(0,Math.min(appPage,pageCount-1));
+            int startIndex=appPage*6;
+            int count=Math.min(6,launchableApps.size()-startIndex);
             float gap=8, cellW=(panelW*.90f-gap*2)/3f, cellH=panelH*.30f;
             for(int i=0;i<count;i++) {
                 int col=i%3,row=i/3; float x=cx-panelW*.45f+col*(cellW+gap), y=top+panelH*.32f+row*(cellH+7);
                 RectF card=new RectF(x,y,x+cellW,y+cellH);
                 p.setColor(0xFF293744); c.drawRoundRect(card,10,10,p);
-                Drawable icon=launchableApps.get(i).loadIcon(getPackageManager());
+                Drawable icon=launchableApps.get(startIndex+i).loadIcon(getPackageManager());
                 int side=(int)Math.min(cellH*.52f,cellW*.22f);
                 icon.setBounds((int)(card.centerX()-side/2f),(int)(y+5),(int)(card.centerX()+side/2f),(int)(y+5+side));
                 icon.draw(c);
-                String name=launchableApps.get(i).loadLabel(getPackageManager()).toString();
+                String name=launchableApps.get(startIndex+i).loadLabel(getPackageManager()).toString();
                 p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(Math.min(16f,Math.max(9f,w*.017f)));
                 if(name.length()>17) name=name.substring(0,16)+"…";
                 c.drawText(name,card.centerX(),card.bottom-7,p);
             }
-            p.setColor(0xFF9EABB6);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(Math.max(9,w*.016f));
-            c.drawText("اضغط على أي تطبيق لفتحه",cx,top+panelH*.94f,p);
+            float navY=top+panelH*.925f, navH=panelH*.105f, navW=panelW*.23f;
+            p.setColor(0xFF293744);
+            RectF prev=new RectF(cx-panelW*.40f,navY-navH*.5f,cx-panelW*.17f,navY+navH*.5f);
+            RectF refresh=new RectF(cx-navW*.5f,navY-navH*.5f,cx+navW*.5f,navY+navH*.5f);
+            RectF next=new RectF(cx+panelW*.17f,navY-navH*.5f,cx+panelW*.40f,navY+navH*.5f);
+            c.drawRoundRect(prev,7,7,p); c.drawRoundRect(refresh,7,7,p); c.drawRoundRect(next,7,7,p);
+            p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.max(9,w*.016f));
+            c.drawText("السابق",prev.centerX(),navY+p.getTextSize()*.34f,p);
+            c.drawText((appPage+1)+" / "+pageCount,refresh.centerX(),navY+p.getTextSize()*.34f,p);
+            c.drawText("التالي",next.centerX(),navY+p.getTextSize()*.34f,p);
         }
 
         @Override protected void onDraw(Canvas canvas) {
@@ -221,15 +235,21 @@ public class MainActivity extends Activity implements SensorEventListener {
             String[] lines;
             if(selected==1) { drawInstalledApps(c,cx,w,top,panelW,panelH); return; }
             else if(selected==2) lines=new String[]{screenVisible?"الشاشة الافتراضية: ظاهرة":"الشاشة الافتراضية: مخفية","الحجم: "+Math.round(screenScale*100)+"% • "+(curvedScreen?"منحنية":"مسطحة")+" • "+(secondScreen?"شاشتان":"شاشة واحدة")};
-            else if(selected==3) lines=new String[]{MainActivity.this.pinned?"الاتجاه مثبت":"الاتجاه غير مثبت","تثبيت اتجاه الرؤية أو تحريره"};
-            else lines=new String[]{"وضع الطاقة: "+(powerSaving?"توفير ذكي":"أداء أعلى"),"إعادة توسيط الرؤية"};
+            else if(selected==3) lines=new String[]{MainActivity.this.pinned?"الاتجاه مثبت":"الاتجاه غير مثبت","اللمس وأزرار Bluetooth مدعومة"};
+            else lines=new String[]{"الطاقة: "+(powerSaving?"توفير ذكي":"أداء أعلى"),"مستوى المؤثرات: "+(renderQuality==0?"منخفض":renderQuality==1?"متوازن":"كامل")};
             p.setTextSize(Math.min(25f,Math.max(15f,w*.029f))); p.setColor(0xFFD5E0E7);
             c.drawText(lines[0],cx,top+panelH*.53f,p);
             c.drawText(lines[1],cx,top+panelH*.70f,p);
             if(selected==3 || selected==4) {
-                p.setColor(0xFF246E69); c.drawRoundRect(new RectF(cx-panelW*.30f,top+panelH*.78f,cx+panelW*.30f,top+panelH*.94f),10,10,p);
-                p.setColor(Color.WHITE); p.setTextSize(Math.min(21f,Math.max(12f,w*.024f)));
-                c.drawText(selected==3?"تثبيت / تحرير الاتجاه":"تبديل وضع الطاقة",cx,top+panelH*.89f,p);
+                String[] actions=selected==3?new String[]{"تثبيت الاتجاه","إعادة التوسيط","معلومات التحكم"}:new String[]{"توفير ذكي","جودة العرض","إعادة التوسيط"};
+                float aw=panelW/3f;
+                for(int k=0;k<3;k++) {
+                    float ax=left+aw*(k+.5f);
+                    p.setColor(0xFF246E69);
+                    c.drawRoundRect(new RectF(ax-aw*.46f,top+panelH*.78f,ax+aw*.46f,top+panelH*.94f),9,9,p);
+                    p.setColor(Color.WHITE); p.setTextSize(Math.min(18f,Math.max(10f,w*.019f)));
+                    c.drawText(actions[k],ax,top+panelH*.885f,p);
+                }
             } else if(selected==2) {
                 p.setColor(0xFF293744);
                 String[] controls={"−","+","نسبة",curvedScreen?"مسطح":"منحني",secondScreen?"شاشة 1":"شاشة 2","↔","↕",screenVisible?"إخفاء":"إظهار","إعادة"};
@@ -273,12 +293,19 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (launchableApps.isEmpty()) return;
             float gap=8f, cellW=(panelW*.90f-gap*2f)/3f, cellH=panelH*.30f;
             float startX=cx-panelW*.45f, startY=panelTop+panelH*.32f;
+            if(y>=panelTop+panelH*.905f) {
+                float rel=(local-(cx-panelW*.45f))/panelW;
+                if(rel<0.34f) appPage=Math.max(0,appPage-1);
+                else if(rel>0.66f) appPage=Math.min(Math.max(0,(launchableApps.size()-1)/6),appPage+1);
+                else loadLaunchableApps();
+                invalidate(); return;
+            }
             int col=(int)((local-startX)/(cellW+gap));
             int row=(int)((y-startY)/(cellH+7f));
             if(col<0||col>=3||row<0||row>=2) return;
             float cardLeft=startX+col*(cellW+gap), cardTop=startY+row*(cellH+7f);
             if(local<cardLeft||local>cardLeft+cellW||y<cardTop||y>cardTop+cellH) return;
-            int index=row*3+col;
+            int index=appPage*6+row*3+col;
             if(index>=launchableApps.size()) return;
             ResolveInfo info=launchableApps.get(index);
             try {
@@ -339,20 +366,45 @@ public class MainActivity extends Activity implements SensorEventListener {
                         else { screenScale=1f;screenOffsetX=0f;screenOffsetY=0f;screenAspect=1.777f;curvedScreen=false;secondScreen=false;vrView.setScreenAspect(screenAspect);vrView.setCurvedScreen(false);vrView.setSecondScreen(false); }
                         vrView.setScreenScale(screenScale);vrView.setScreenOffset(screenOffsetX,screenOffsetY);
                         prefs.edit().putFloat("screen_scale",screenScale).putFloat("screen_offset_x",screenOffsetX).putFloat("screen_offset_y",screenOffsetY).putFloat("screen_aspect",screenAspect).putBoolean("curved_screen",curvedScreen).putBoolean("second_screen",secondScreen).putBoolean("screen_visible",screenVisible).apply();
-                    } else if(selected==3 && y>=panelTop+panelH*.76f) {
-                        MainActivity.this.pinned=!MainActivity.this.pinned;
-                        prefs.edit().putBoolean("pinned",MainActivity.this.pinned).apply();
-                    } else if(selected==4 && y>=panelTop+panelH*.76f) {
-                        powerSaving=!powerSaving;
-                        prefs.edit().putBoolean("power_saving",powerSaving).apply();
-                        if(rotationSensor!=null) { sensorManager.unregisterListener(MainActivity.this); sensorManager.registerListener(MainActivity.this,rotationSensor,powerSaving?SensorManager.SENSOR_DELAY_UI:SensorManager.SENSOR_DELAY_GAME); }
-                    } else if(selected==4) {
-                        yawZero=orientation[0]; pitchZero=orientation[1];
-                        vrView.setHeadOrientation(0f,0f,0f);
+                    } else if((selected==3 || selected==4) && y>=panelTop+panelH*.76f) {
+                        int action=Math.max(0,Math.min(2,(int)((local-panelLeft)/(panelW/3f))));
+                        if(selected==3) {
+                            if(action==0) { MainActivity.this.pinned=!MainActivity.this.pinned; prefs.edit().putBoolean("pinned",MainActivity.this.pinned).apply(); }
+                            else if(action==1) { yawZero=orientation[0]; pitchZero=orientation[1]; vrView.setHeadOrientation(0f,0f,0f); MainActivity.this.pinned=false; prefs.edit().putBoolean("pinned",false).apply(); }
+                            else { android.widget.Toast.makeText(MainActivity.this,"استخدم اللمس أو أزرار الاتجاه و A في يد Bluetooth",android.widget.Toast.LENGTH_LONG).show(); }
+                        } else {
+                            if(action==0) {
+                                powerSaving=!powerSaving;
+                                prefs.edit().putBoolean("power_saving",powerSaving).apply();
+                                if(rotationSensor!=null) { sensorManager.unregisterListener(MainActivity.this); sensorManager.registerListener(MainActivity.this,rotationSensor,powerSaving?SensorManager.SENSOR_DELAY_UI:SensorManager.SENSOR_DELAY_GAME); }
+                            } else if(action==1) {
+                                renderQuality=(renderQuality+1)%3; MainActivity.this.renderQuality=renderQuality;
+                                vrView.setRenderQuality(renderQuality); prefs.edit().putInt("render_quality",renderQuality).apply();
+                            } else { yawZero=orientation[0]; pitchZero=orientation[1]; vrView.setHeadOrientation(0f,0f,0f); }
+                        }
                     }
                 }
             } else if(y>h*.90f) expanded=false;
             invalidate(); return true;
+        }
+
+        @Override public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+            if(keyCode==android.view.KeyEvent.KEYCODE_DPAD_LEFT) { selected=Math.max(0,selected-1); invalidate(); return true; }
+            if(keyCode==android.view.KeyEvent.KEYCODE_DPAD_RIGHT) { selected=Math.min(4,selected+1); invalidate(); return true; }
+            if(keyCode==android.view.KeyEvent.KEYCODE_DPAD_UP && selected==1) { appPage=Math.max(0,appPage-1); invalidate(); return true; }
+            if(keyCode==android.view.KeyEvent.KEYCODE_DPAD_DOWN && selected==1) { appPage=Math.min(Math.max(0,(launchableApps.size()-1)/6),appPage+1); invalidate(); return true; }
+            if(keyCode==android.view.KeyEvent.KEYCODE_ENTER || keyCode==android.view.KeyEvent.KEYCODE_DPAD_CENTER || keyCode==android.view.KeyEvent.KEYCODE_BUTTON_A) {
+                if(selected==0) { selectedEnvironment=(selectedEnvironment+1)%6; vrView.setEnvironment(selectedEnvironment); prefs.edit().putInt("environment",selectedEnvironment).apply(); }
+                else if(selected==1 && !launchableApps.isEmpty()) {
+                    int idx=Math.min(appPage*6,launchableApps.size()-1);
+                    ResolveInfo info=launchableApps.get(idx);
+                    Intent launch=getPackageManager().getLaunchIntentForPackage(info.activityInfo.packageName);
+                    if(launch!=null) { try { startActivity(launch); } catch(Exception ex) { android.widget.Toast.makeText(MainActivity.this,"تعذر فتح التطبيق",android.widget.Toast.LENGTH_SHORT).show(); } }
+                } else if(selected==3) { MainActivity.this.pinned=!MainActivity.this.pinned; prefs.edit().putBoolean("pinned",MainActivity.this.pinned).apply(); }
+                else if(selected==4) { yawZero=orientation[0]; pitchZero=orientation[1]; vrView.setHeadOrientation(0f,0f,0f); }
+                invalidate(); return true;
+            }
+            return super.onKeyDown(keyCode,event);
         }
     }
 }
