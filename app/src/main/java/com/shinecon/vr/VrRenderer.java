@@ -9,19 +9,19 @@ import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
 public class VrRenderer implements GLSurfaceView.Renderer {
-    private volatile float yaw, pitch, roll, screenScale=1.0f;
+    private volatile float yaw, pitch, roll, screenScale=1.0f, screenOffsetX=0.0f, screenOffsetY=0.0f;
     private volatile int environment=0;
     private volatile boolean screenVisible=true, effectsEnabled=true, curvedScreen=false, secondScreen=false, stereoMode=true;
     private volatile int weatherMode=1;
     private volatile float screenAspect=1.777f;
     private int surfaceWidth, surfaceHeight, program, posHandle, yawHandle, pitchHandle, eyeHandle, envHandle;
-    private int timeHandle, effectsHandle, screenHandle, scaleHandle, curveHandle, secondHandle, aspectHandle;
+    private int timeHandle, effectsHandle, screenHandle, scaleHandle, curveHandle, secondHandle, aspectHandle, screenXHandle, screenYHandle;
     private FloatBuffer vertices;
     private long startTime;
     private static final String VERTEX =
         "attribute vec2 aPosition; varying vec2 vUv; void main(){vUv=aPosition*0.5+0.5;gl_Position=vec4(aPosition,0.0,1.0);}";
     private static final String FRAGMENT =
-        "precision highp float; varying vec2 vUv; uniform float uYaw,uPitch,uEye,uTime,uScale,uAspect; uniform int uEnv,uEffects,uScreen,uCurve,uSecond;"+
+        "precision highp float; varying vec2 vUv; uniform float uYaw,uPitch,uEye,uTime,uScale,uAspect,uScreenX,uScreenY; uniform int uEnv,uEffects,uScreen,uCurve,uSecond;"+
         "float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}"+
         "float star(vec2 p){vec2 g=floor(p*vec2(180.0,70.0));float h=hash(g);vec2 f=fract(p*vec2(180.0,70.0))-0.5;return step(0.9975,h)*smoothstep(0.20,0.0,length(f))*(0.65+0.35*sin(uTime*1.7+h*8.0));}"+
         "float ridge(float x){return 0.18+0.10*sin(x*3.1)+0.055*sin(x*7.3+1.4)+0.025*sin(x*15.0);}"+
@@ -42,21 +42,21 @@ public class VrRenderer implements GLSurfaceView.Renderer {
         "if(uEffects==1){float rain=0.0;for(int i=0;i<3;i++){float xx=fract(x*22.0+float(i)*0.37+uTime*1.7);float yy=fract(y*8.0+float(i)*0.21-uTime*3.2);rain+=step(0.985,hash(floor(vec2(xx*30.0,yy*50.0))))*step(0.1,yy);}col=mix(col,vec3(0.60,0.75,0.84),clamp(rain*0.65,0.0,0.7));}"+
         "if(uEffects==2){float snow=0.0;for(int i=0;i<3;i++){vec2 q=vec2(x*18.0+sin(uTime*0.5+float(i))*0.3,y*9.0-uTime*(0.55+float(i)*0.12));vec2 f=fract(q+vec2(hash(vec2(float(i),1.0)),hash(vec2(float(i),2.0))))-0.5;snow+=smoothstep(0.045,0.0,length(f))*step(0.2,hash(floor(q)));}col+=vec3(0.82,0.90,1.0)*snow*0.85;}"+
         "if(uEffects==3){float fog=smoothstep(-0.55,0.28,y)*0.30;col=mix(col,vec3(0.58,0.67,0.68),fog*(0.75+0.18*sin(uTime*0.25+x*2.0)));}"+
-        "if(uScreen==1){float sw=0.34*uScale;float sh=sw*0.56*1.777/max(uAspect,0.1);float bend=float(uCurve)*0.035*abs(x)/max(sw,0.01);float px1=mix(x,x+0.48,float(uSecond));float px2=x-0.48;float in1=step(abs(px1),sw)*step(abs(y-bend),sh);float in2=step(abs(px2),sw)*step(abs(y-bend),sh)*float(uSecond);float inside=max(in1,in2);float lx=mix(px1,px2,step(in1,0.5));float edge=step(sw-0.012,abs(lx))+step(sh-0.012,abs(y-bend));vec3 panel=vec3(0.018,0.027,0.040);float glow=1.0-smoothstep(0.0,0.035,length(vec2(lx,y-bend)));panel+=vec3(0.012,0.025,0.032)*glow;col=mix(col,panel,inside);float bar=step(abs(y+sh*0.72),0.008)*step(abs(lx),sw*0.82)*inside;col=mix(col,vec3(0.12,0.58,0.53),bar);float play=step(abs(lx),0.025)*step(abs(y),0.045)*inside;col=mix(col,vec3(0.72,0.85,0.87),play*0.75);col=mix(col,vec3(0.12,0.60,0.55),clamp(edge,0.0,1.0)*inside*0.7);float progress=step(abs(y+sh*0.52),0.003)*step(abs(lx),sw*0.78)*inside;col=mix(col,vec3(0.34,0.48,0.52),progress);}"+
+        "if(uScreen==1){float sw=0.34*uScale;float sh=sw*0.56*1.777/max(uAspect,0.1);float bend=float(uCurve)*0.035*abs(x)/max(sw,0.01);float sy=y-uScreenY;float px1=x-uScreenX+0.48*float(uSecond);float px2=x-uScreenX-0.48;float in1=step(abs(px1),sw)*step(abs(ssy-bend),sh);float in2=step(abs(px2),sw)*step(abs(ssy-bend),sh)*float(uSecond);float inside=max(in1,in2);float lx=mix(px1,px2,step(in1,0.5));float edge=step(sw-0.012,abs(lx))+step(sh-0.012,abs(ssy-bend));vec3 panel=vec3(0.018,0.027,0.040);float glow=1.0-smoothstep(0.0,0.035,length(vec2(lx,sy-bend)));panel+=vec3(0.012,0.025,0.032)*glow;col=mix(col,panel,inside);float bar=step(abs(y+sh*0.72),0.008)*step(abs(lx),sw*0.82)*inside;col=mix(col,vec3(0.12,0.58,0.53),bar);float play=step(abs(lx),0.025)*step(abs(y),0.045)*inside;col=mix(col,vec3(0.72,0.85,0.87),play*0.75);col=mix(col,vec3(0.12,0.60,0.55),clamp(edge,0.0,1.0)*inside*0.7);float progress=step(abs(y+sh*0.52),0.003)*step(abs(lx),sw*0.78)*inside;col=mix(col,vec3(0.34,0.48,0.52),progress);}"+
         "gl_FragColor=vec4(col,1.0);}";
     @Override public void onSurfaceCreated(GL10 gl,EGLConfig config){
         int vs=compile(GLES20.GL_VERTEX_SHADER,VERTEX),fs=compile(GLES20.GL_FRAGMENT_SHADER,FRAGMENT);
         if(vs==0||fs==0)return;program=GLES20.glCreateProgram();GLES20.glAttachShader(program,vs);GLES20.glAttachShader(program,fs);GLES20.glLinkProgram(program);
         int[] ok=new int[1];GLES20.glGetProgramiv(program,GLES20.GL_LINK_STATUS,ok,0);if(ok[0]==0){GLES20.glDeleteProgram(program);program=0;return;}
         posHandle=GLES20.glGetAttribLocation(program,"aPosition");yawHandle=GLES20.glGetUniformLocation(program,"uYaw");pitchHandle=GLES20.glGetUniformLocation(program,"uPitch");eyeHandle=GLES20.glGetUniformLocation(program,"uEye");envHandle=GLES20.glGetUniformLocation(program,"uEnv");
-        timeHandle=GLES20.glGetUniformLocation(program,"uTime");effectsHandle=GLES20.glGetUniformLocation(program,"uEffects");screenHandle=GLES20.glGetUniformLocation(program,"uScreen");scaleHandle=GLES20.glGetUniformLocation(program,"uScale");curveHandle=GLES20.glGetUniformLocation(program,"uCurve");secondHandle=GLES20.glGetUniformLocation(program,"uSecond");aspectHandle=GLES20.glGetUniformLocation(program,"uAspect");
+        timeHandle=GLES20.glGetUniformLocation(program,"uTime");effectsHandle=GLES20.glGetUniformLocation(program,"uEffects");screenHandle=GLES20.glGetUniformLocation(program,"uScreen");scaleHandle=GLES20.glGetUniformLocation(program,"uScale");curveHandle=GLES20.glGetUniformLocation(program,"uCurve");secondHandle=GLES20.glGetUniformLocation(program,"uSecond");aspectHandle=GLES20.glGetUniformLocation(program,"uAspect");screenXHandle=GLES20.glGetUniformLocation(program,"uScreenX");screenYHandle=GLES20.glGetUniformLocation(program,"uScreenY");
         float[] data={-1,-1,1,-1,-1,1,1,1};vertices=ByteBuffer.allocateDirect(data.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();vertices.put(data).position(0);startTime=System.nanoTime();
         GLES20.glDisable(GLES20.GL_DEPTH_TEST);GLES20.glDisable(GLES20.GL_CULL_FACE);
     }
     private int compile(int type,String src){int sh=GLES20.glCreateShader(type);GLES20.glShaderSource(sh,src);GLES20.glCompileShader(sh);int[] ok=new int[1];GLES20.glGetShaderiv(sh,GLES20.GL_COMPILE_STATUS,ok,0);if(ok[0]==0){GLES20.glDeleteShader(sh);return 0;}return sh;}
     @Override public void onSurfaceChanged(GL10 gl,int w,int h){surfaceWidth=w;surfaceHeight=h;GLES20.glViewport(0,0,w,h);}
     @Override public void onDrawFrame(GL10 gl){if(program==0)return;GLES20.glUseProgram(program);vertices.position(0);GLES20.glEnableVertexAttribArray(posHandle);GLES20.glVertexAttribPointer(posHandle,2,GLES20.GL_FLOAT,false,0,vertices);float t=(System.nanoTime()-startTime)/1.0e9f;
-        GLES20.glUniform1f(timeHandle,t);GLES20.glUniform1i(effectsHandle,effectsEnabled?weatherMode:0);GLES20.glUniform1i(screenHandle,screenVisible?1:0);GLES20.glUniform1f(scaleHandle,screenScale);GLES20.glUniform1i(curveHandle,curvedScreen?1:0);GLES20.glUniform1i(secondHandle,secondScreen?1:0);GLES20.glUniform1f(aspectHandle,screenAspect);
+        GLES20.glUniform1f(timeHandle,t);GLES20.glUniform1i(effectsHandle,effectsEnabled?weatherMode:0);GLES20.glUniform1i(screenHandle,screenVisible?1:0);GLES20.glUniform1f(scaleHandle,screenScale);GLES20.glUniform1i(curveHandle,curvedScreen?1:0);GLES20.glUniform1i(secondHandle,secondScreen?1:0);GLES20.glUniform1f(aspectHandle,screenAspect);GLES20.glUniform1f(screenXHandle,screenOffsetX);GLES20.glUniform1f(screenYHandle,screenOffsetY);
         if(stereoMode) { int eyeW=surfaceWidth/2; drawEye(0,eyeW,-0.012f); drawEye(eyeW,surfaceWidth-eyeW,0.012f); }
         else { drawEye(0,surfaceWidth,0.0f); }
         GLES20.glDisableVertexAttribArray(posHandle);}
@@ -71,4 +71,5 @@ public class VrRenderer implements GLSurfaceView.Renderer {
     public void setWeatherMode(int v){weatherMode=Math.max(0,Math.min(3,v));}
     public void setSecondScreen(boolean v){secondScreen=v;}
     public void setScreenAspect(float v){screenAspect=Math.max(1.2f,Math.min(2.5f,v));}
+    public void setScreenOffset(float x,float y){screenOffsetX=Math.max(-0.55f,Math.min(0.55f,x));screenOffsetY=Math.max(-0.35f,Math.min(0.35f,y));}
 }

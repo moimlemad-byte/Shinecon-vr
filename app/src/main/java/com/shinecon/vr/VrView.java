@@ -14,4 +14,5 @@ public class VrView extends GLSurfaceView {
  public void setWeatherMode(int v){renderer.setWeatherMode(v);}
  public void setSecondScreen(boolean v){renderer.setSecondScreen(v);}
  public void setScreenAspect(float v){renderer.setScreenAspect(v);}
+ public void setScreenOffset(float x,float y){renderer.setScreenOffset(x,y);}
 }

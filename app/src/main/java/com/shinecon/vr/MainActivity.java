@@ -32,6 +32,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private boolean secondScreen=false;
     private boolean stereoMode=true;
     private float screenAspect=1.777f;
+    private float screenOffsetX=0f, screenOffsetY=0f;
     private SharedPreferences prefs;
 
     @Override public void onCreate(Bundle state) {
@@ -49,7 +50,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         curvedScreen = prefs.getBoolean("curved_screen", false);
         screenVisible = prefs.getBoolean("screen_visible", true);
         screenScale = prefs.getFloat("screen_scale", 1.0f);
-        weatherMode=prefs.getInt("weather_mode",1); secondScreen=prefs.getBoolean("second_screen",false); screenAspect=prefs.getFloat("screen_aspect",1.777f); stereoMode=prefs.getBoolean("stereo_mode",true);
+        weatherMode=prefs.getInt("weather_mode",1); secondScreen=prefs.getBoolean("second_screen",false); screenAspect=prefs.getFloat("screen_aspect",1.777f); stereoMode=prefs.getBoolean("stereo_mode",true); screenOffsetX=prefs.getFloat("screen_offset_x",0f); screenOffsetY=prefs.getFloat("screen_offset_y",0f);
         sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
         rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         FrameLayout root = new FrameLayout(this);
@@ -61,6 +62,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         vrView.setWeatherMode(weatherMode); vrView.setSecondScreen(secondScreen); vrView.setScreenAspect(screenAspect);
         vrView.setScreenVisible(screenVisible);
         vrView.setStereoMode(stereoMode);
+        vrView.setScreenOffset(screenOffsetX,screenOffsetY);
         root.addView(vrView, new FrameLayout.LayoutParams(-1, -1));
         root.addView(new DockOverlay(), new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
@@ -184,12 +186,10 @@ public class MainActivity extends Activity implements SensorEventListener {
                 p.setColor(Color.WHITE); p.setTextSize(Math.max(9,w*.018f));
                 c.drawText(selected==3?"تثبيت / تحرير الاتجاه":"تبديل وضع الطاقة",cx,top+panelH*.89f,p);
             } else if(selected==2) {
-                p.setColor(0xFF293744); float[] bx={cx-panelW*.40f,cx-panelW*.20f,cx,cx+panelW*.20f,cx+panelW*.40f};
-                for(int k=0;k<5;k++) c.drawRoundRect(new RectF(bx[k]-panelW*.085f,top+panelH*.77f,bx[k]+panelW*.085f,top+panelH*.94f),8,8,p);
-                p.setColor(Color.WHITE); p.setTextSize(Math.max(7,w*.014f));
-                c.drawText("−",bx[0],top+panelH*.89f,p); c.drawText("نسبة",bx[1],top+panelH*.89f,p);
-                c.drawText(curvedScreen?"مسطح":"منحني",bx[2],top+panelH*.89f,p);
-                c.drawText(secondScreen?"إخفاء 2":"شاشة 2",bx[3],top+panelH*.89f,p); c.drawText("+",bx[4],top+panelH*.89f,p);
+                p.setColor(0xFF293744);
+                String[] controls={"−","+","نسبة",curvedScreen?"مسطح":"منحني",secondScreen?"شاشة 1":"شاشة 2","↔","↕",screenVisible?"إخفاء":"إظهار","إعادة"};
+                float step=panelW/9f;
+                for(int k=0;k<9;k++){float bx=left+step*(k+0.5f);c.drawRoundRect(new RectF(bx-step*.46f,top+panelH*.77f,bx+step*.46f,top+panelH*.94f),8,8,p);p.setColor(Color.WHITE);p.setTextSize(Math.max(7,w*.0135f));c.drawText(controls[k],bx,top+panelH*.89f,p);p.setColor(0xFF293744);}
             }
         }
 
@@ -253,13 +253,18 @@ public class MainActivity extends Activity implements SensorEventListener {
                     } else if(selected==2 && y>=panelTop+panelH*.64f && y<panelTop+panelH*.76f) {
                         screenVisible=!screenVisible; MainActivity.this.screenVisible=screenVisible; vrView.setScreenVisible(screenVisible); prefs.edit().putBoolean("screen_visible",screenVisible).apply();
                     } else if(selected==2 && y>=panelTop+panelH*.76f) {
-                        float rel=local-cx;
-                        if(rel < -panelW*.30f) screenScale=Math.max(.65f,screenScale-.1f);
-                        else if(rel > panelW*.30f) screenScale=Math.min(1.45f,screenScale+.1f);
-                        else if(rel < -panelW*.10f) { screenAspect=screenAspect>2.0f?1.333f:(screenAspect<1.5f?1.777f:2.333f); vrView.setScreenAspect(screenAspect); prefs.edit().putFloat("screen_aspect",screenAspect).apply(); }
-                        else if(rel < panelW*.10f) { curvedScreen=!curvedScreen; vrView.setCurvedScreen(curvedScreen); prefs.edit().putBoolean("curved_screen",curvedScreen).apply(); }
-                        else { secondScreen=!secondScreen; vrView.setSecondScreen(secondScreen); prefs.edit().putBoolean("second_screen",secondScreen).apply(); }
-                        vrView.setScreenScale(screenScale); prefs.edit().putFloat("screen_scale",screenScale).apply();
+                        int control=Math.max(0,Math.min(8,(int)((local-panelLeft)/(panelW/9f))));
+                        if(control==0) screenScale=Math.max(.65f,screenScale-.1f);
+                        else if(control==1) screenScale=Math.min(1.45f,screenScale+.1f);
+                        else if(control==2) { screenAspect=screenAspect>2.0f?1.333f:(screenAspect<1.5f?1.777f:2.333f); vrView.setScreenAspect(screenAspect); }
+                        else if(control==3) { curvedScreen=!curvedScreen; vrView.setCurvedScreen(curvedScreen); }
+                        else if(control==4) { secondScreen=!secondScreen; vrView.setSecondScreen(secondScreen); }
+                        else if(control==5) screenOffsetX=screenOffsetX>=0.45f?-0.45f:screenOffsetX+0.15f;
+                        else if(control==6) screenOffsetY=screenOffsetY>=0.25f?-0.25f:screenOffsetY+0.10f;
+                        else if(control==7) { screenVisible=!screenVisible; MainActivity.this.screenVisible=screenVisible; vrView.setScreenVisible(screenVisible); }
+                        else { screenScale=1f;screenOffsetX=0f;screenOffsetY=0f;screenAspect=1.777f;curvedScreen=false;secondScreen=false;vrView.setScreenAspect(screenAspect);vrView.setCurvedScreen(false);vrView.setSecondScreen(false); }
+                        vrView.setScreenScale(screenScale);vrView.setScreenOffset(screenOffsetX,screenOffsetY);
+                        prefs.edit().putFloat("screen_scale",screenScale).putFloat("screen_offset_x",screenOffsetX).putFloat("screen_offset_y",screenOffsetY).putFloat("screen_aspect",screenAspect).putBoolean("curved_screen",curvedScreen).putBoolean("second_screen",secondScreen).putBoolean("screen_visible",screenVisible).apply();
                     } else if(selected==3 && y>=panelTop+panelH*.76f) {
                         MainActivity.this.pinned=!MainActivity.this.pinned;
                         prefs.edit().putBoolean("pinned",MainActivity.this.pinned).apply();
