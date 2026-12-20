@@ -11,6 +11,7 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Bundle;
+import android.content.SharedPreferences;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -25,6 +26,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private float yawZero = 0f, pitchZero = 0f;
     private boolean powerSaving = true;
     private boolean pinned = false;
+    private SharedPreferences prefs;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -34,10 +36,10 @@ public class MainActivity extends Activity implements SensorEventListener {
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         );
-        sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
+        prefs = getSharedPreferences("shinecon_vr", MODE_PRIVATE);\n        powerSaving = prefs.getBoolean("power_saving", true);\n        pinned = prefs.getBoolean("pinned", false);\n        sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
         rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         FrameLayout root = new FrameLayout(this);
-        vrView = new VrView(this);
+        vrView = new VrView(this);\n        vrView.setEnvironment(prefs.getInt("environment", 0));
         root.addView(vrView, new FrameLayout.LayoutParams(-1, -1));
         root.addView(new DockOverlay(), new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
@@ -65,7 +67,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final String[] labels = {"البيئات", "تطبيقاتي", "الشاشة", "التحكم", "الإعدادات"};
         private int selected = 0;
-        private int selectedEnvironment = 0;
+        private int selectedEnvironment = prefs.getInt("environment", 0);
         private boolean screenVisible = true;
         private boolean pinned = false;
         private boolean expanded = true;
@@ -201,16 +203,16 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if(selected==0 && y>=panelTop+panelH*.38f && y<=panelTop+panelH*.81f) {
                         float itemW=(panelW*.88f-21f)/4f;
                         selectedEnvironment=Math.max(0,Math.min(3,(int)((local-(panelLeft+panelW*.06f))/(itemW+7f))));
-                        vrView.setEnvironment(selectedEnvironment);
+                        vrView.setEnvironment(selectedEnvironment);\n                        prefs.edit().putInt("environment",selectedEnvironment).apply();
                     } else if(selected==2 && y>=panelTop+panelH*.76f) {
                         screenVisible=!screenVisible;
                     } else if(selected==3 && y>=panelTop+panelH*.76f) {
-                        pinned=!pinned;
+                        MainActivity.this.pinned=!MainActivity.this.pinned;\n                        prefs.edit().putBoolean("pinned",MainActivity.this.pinned).apply();
                     } else if(selected==4 && y>=panelTop+panelH*.76f) {
-                        powerSaving=!powerSaving;
+                        powerSaving=!powerSaving;\n                        prefs.edit().putBoolean("power_saving",powerSaving).apply();
                         if(rotationSensor!=null) { sensorManager.unregisterListener(MainActivity.this); sensorManager.registerListener(MainActivity.this,rotationSensor,powerSaving?SensorManager.SENSOR_DELAY_UI:SensorManager.SENSOR_DELAY_GAME); }
                     } else if(selected==4) {
-                        yawZero=orientation[0]; pitchZero=orientation[1];
+                        yawZero=orientation[0]; pitchZero=orientation[1];\n                        vrView.setHeadOrientation(0f,0f,0f);
                     }
                 }
             } else if(y>h*.90f) expanded=false;
