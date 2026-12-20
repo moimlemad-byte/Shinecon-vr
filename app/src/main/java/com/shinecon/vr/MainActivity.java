@@ -15,6 +15,12 @@ import android.content.SharedPreferences;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.content.Intent;
+import android.content.pm.ResolveInfo;
+import android.graphics.drawable.Drawable;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import android.widget.FrameLayout;
 
 public class MainActivity extends Activity implements SensorEventListener {
@@ -93,8 +99,47 @@ public class MainActivity extends Activity implements SensorEventListener {
         private int selectedEnvironment = prefs.getInt("environment", 0);
         private boolean screenVisible = MainActivity.this.screenVisible;
         private boolean expanded = true;
+        private final ArrayList<ResolveInfo> launchableApps = new ArrayList<>();
+        private boolean touchController = true;
+        private int renderQuality = 1;
 
-        DockOverlay() { super(MainActivity.this); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        DockOverlay() { super(MainActivity.this); setLayerType(View.LAYER_TYPE_SOFTWARE, null); loadLaunchableApps(); }
+
+        private void loadLaunchableApps() {
+            Intent query = new Intent(Intent.ACTION_MAIN, null);
+            query.addCategory(Intent.CATEGORY_LAUNCHER);
+            launchableApps.clear();
+            launchableApps.addAll(getPackageManager().queryIntentActivities(query, 0));
+            Collections.sort(launchableApps, new Comparator<ResolveInfo>() {
+                @Override public int compare(ResolveInfo a, ResolveInfo b) {
+                    return a.loadLabel(getPackageManager()).toString().compareToIgnoreCase(b.loadLabel(getPackageManager()).toString());
+                }
+            });
+        }
+
+        private void drawInstalledApps(Canvas c, float cx, float w, float top, float panelW, float panelH) {
+            if (launchableApps.isEmpty()) {
+                p.setColor(0xFFD5E0E7); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.max(14,w*.026f));
+                c.drawText("لم يتم العثور على تطبيقات",cx,top+panelH*.58f,p); return;
+            }
+            int count=Math.min(6,launchableApps.size());
+            float gap=8, cellW=(panelW*.90f-gap*2)/3f, cellH=panelH*.30f;
+            for(int i=0;i<count;i++) {
+                int col=i%3,row=i/3; float x=cx-panelW*.45f+col*(cellW+gap), y=top+panelH*.32f+row*(cellH+7);
+                RectF card=new RectF(x,y,x+cellW,y+cellH);
+                p.setColor(0xFF293744); c.drawRoundRect(card,10,10,p);
+                Drawable icon=launchableApps.get(i).loadIcon(getPackageManager());
+                int side=(int)Math.min(cellH*.52f,cellW*.22f);
+                icon.setBounds((int)(card.centerX()-side/2f),(int)(y+5),(int)(card.centerX()+side/2f),(int)(y+5+side));
+                icon.draw(c);
+                String name=launchableApps.get(i).loadLabel(getPackageManager()).toString();
+                p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(Math.min(16f,Math.max(9f,w*.017f)));
+                if(name.length()>17) name=name.substring(0,16)+"…";
+                c.drawText(name,card.centerX(),card.bottom-7,p);
+            }
+            p.setColor(0xFF9EABB6);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(Math.max(9,w*.016f));
+            c.drawText("اضغط على أي تطبيق لفتحه",cx,top+panelH*.94f,p);
+        }
 
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
@@ -174,7 +219,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             String heading=labels[selected];
             c.drawText(heading,cx,top+panelH*.25f,p);
             String[] lines;
-            if(selected==1) lines=new String[]{"لا توجد تطبيقات مضافة بعد","إضافة التطبيقات ستتاح في مرحلة الربط"};
+            if(selected==1) { drawInstalledApps(c,cx,w,top,panelW,panelH); return; }
             else if(selected==2) lines=new String[]{screenVisible?"الشاشة الافتراضية: ظاهرة":"الشاشة الافتراضية: مخفية","الحجم: "+Math.round(screenScale*100)+"% • "+(curvedScreen?"منحنية":"مسطحة")+" • "+(secondScreen?"شاشتان":"شاشة واحدة")};
             else if(selected==3) lines=new String[]{MainActivity.this.pinned?"الاتجاه مثبت":"الاتجاه غير مثبت","تثبيت اتجاه الرؤية أو تحريره"};
             else lines=new String[]{"وضع الطاقة: "+(powerSaving?"توفير ذكي":"أداء أعلى"),"إعادة توسيط الرؤية"};

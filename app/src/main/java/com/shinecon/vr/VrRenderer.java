@@ -12,7 +12,7 @@ public class VrRenderer implements GLSurfaceView.Renderer {
     private volatile float yaw, pitch, roll, screenScale=1.0f, screenOffsetX=0.0f, screenOffsetY=0.0f;
     private volatile int environment=0;
     private volatile boolean screenVisible=true, effectsEnabled=true, curvedScreen=false, secondScreen=false, stereoMode=true;
-    private volatile int weatherMode=1;
+    private volatile int weatherMode=1, renderQuality=1;
     private volatile float screenAspect=1.777f;
     private int surfaceWidth, surfaceHeight, program, posHandle, yawHandle, pitchHandle, eyeHandle, envHandle;
     private int timeHandle, effectsHandle, screenHandle, scaleHandle, curveHandle, secondHandle, aspectHandle, screenXHandle, screenYHandle;
@@ -56,7 +56,7 @@ public class VrRenderer implements GLSurfaceView.Renderer {
     private int compile(int type,String src){int sh=GLES20.glCreateShader(type);GLES20.glShaderSource(sh,src);GLES20.glCompileShader(sh);int[] ok=new int[1];GLES20.glGetShaderiv(sh,GLES20.GL_COMPILE_STATUS,ok,0);if(ok[0]==0){GLES20.glDeleteShader(sh);return 0;}return sh;}
     @Override public void onSurfaceChanged(GL10 gl,int w,int h){surfaceWidth=w;surfaceHeight=h;GLES20.glViewport(0,0,w,h);}
     @Override public void onDrawFrame(GL10 gl){if(program==0)return;GLES20.glUseProgram(program);vertices.position(0);GLES20.glEnableVertexAttribArray(posHandle);GLES20.glVertexAttribPointer(posHandle,2,GLES20.GL_FLOAT,false,0,vertices);float t=(System.nanoTime()-startTime)/1.0e9f;
-        GLES20.glUniform1f(timeHandle,t);GLES20.glUniform1i(effectsHandle,effectsEnabled?weatherMode:0);GLES20.glUniform1i(screenHandle,screenVisible?1:0);GLES20.glUniform1f(scaleHandle,screenScale);GLES20.glUniform1i(curveHandle,curvedScreen?1:0);GLES20.glUniform1i(secondHandle,secondScreen?1:0);GLES20.glUniform1f(aspectHandle,screenAspect);GLES20.glUniform1f(screenXHandle,screenOffsetX);GLES20.glUniform1f(screenYHandle,screenOffsetY);
+        GLES20.glUniform1f(timeHandle,t);GLES20.glUniform1i(effectsHandle,effectsEnabled && renderQuality>0?weatherMode:0);GLES20.glUniform1i(screenHandle,screenVisible?1:0);GLES20.glUniform1f(scaleHandle,screenScale);GLES20.glUniform1i(curveHandle,curvedScreen?1:0);GLES20.glUniform1i(secondHandle,secondScreen?1:0);GLES20.glUniform1f(aspectHandle,screenAspect);GLES20.glUniform1f(screenXHandle,screenOffsetX);GLES20.glUniform1f(screenYHandle,screenOffsetY);
         if(stereoMode) { int eyeW=surfaceWidth/2; drawEye(0,eyeW,-0.012f); drawEye(eyeW,surfaceWidth-eyeW,0.012f); }
         else { drawEye(0,surfaceWidth,0.0f); }
         GLES20.glDisableVertexAttribArray(posHandle);}
@@ -72,4 +72,5 @@ public class VrRenderer implements GLSurfaceView.Renderer {
     public void setSecondScreen(boolean v){secondScreen=v;}
     public void setScreenAspect(float v){screenAspect=Math.max(1.2f,Math.min(2.5f,v));}
     public void setScreenOffset(float x,float y){screenOffsetX=Math.max(-0.55f,Math.min(0.55f,x));screenOffsetY=Math.max(-0.35f,Math.min(0.35f,y));}
+    public void setRenderQuality(int q){renderQuality=Math.max(0,Math.min(2,q));}
 }
