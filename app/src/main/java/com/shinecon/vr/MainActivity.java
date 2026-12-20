@@ -128,7 +128,9 @@ public class MainActivity extends Activity implements SensorEventListener {
             Intent query = new Intent(Intent.ACTION_MAIN, null);
             query.addCategory(Intent.CATEGORY_LAUNCHER);
             launchableApps.clear();
-            launchableApps.addAll(getPackageManager().queryIntentActivities(query, 0));
+            for (ResolveInfo candidate : getPackageManager().queryIntentActivities(query, 0)) {
+                if (!getPackageName().equals(candidate.activityInfo.packageName)) launchableApps.add(candidate);
+            }
             Collections.sort(launchableApps, new Comparator<ResolveInfo>() {
                 @Override public int compare(ResolveInfo a, ResolveInfo b) {
                     return a.loadLabel(getPackageManager()).toString().compareToIgnoreCase(b.loadLabel(getPackageManager()).toString());
@@ -151,10 +153,12 @@ public class MainActivity extends Activity implements SensorEventListener {
                 RectF card=new RectF(x,y,x+cellW,y+cellH);
                 p.setColor((i==focusedAppSlot)?0xFF246E69:0xFF293744); c.drawRoundRect(card,10,10,p);
                 if(i==focusedAppSlot){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3f);p.setColor(0xFF72E0D0);c.drawRoundRect(card,10,10,p);p.setStyle(Paint.Style.FILL);}
-                Drawable icon=launchableApps.get(startIndex+i).loadIcon(getPackageManager());
-                int side=(int)Math.min(cellH*.52f,cellW*.22f);
-                icon.setBounds((int)(card.centerX()-side/2f),(int)(y+5),(int)(card.centerX()+side/2f),(int)(y+5+side));
-                icon.draw(c);
+                try {
+                    Drawable icon=launchableApps.get(startIndex+i).loadIcon(getPackageManager());
+                    int side=(int)Math.min(cellH*.52f,cellW*.22f);
+                    icon.setBounds((int)(card.centerX()-side/2f),(int)(y+5),(int)(card.centerX()+side/2f),(int)(y+5+side));
+                    icon.draw(c);
+                } catch (Exception ignored) { }
                 String name=launchableApps.get(startIndex+i).loadLabel(getPackageManager()).toString();
                 p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(Math.min(16f,Math.max(9f,w*.017f)));
                 if(name.length()>17) name=name.substring(0,16)+"…";
@@ -218,7 +222,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             RectF mode=new RectF(cx+w*.29f,h*.045f,cx+w*.46f,h*.12f);
             p.setColor(0xE817222D); c.drawRoundRect(mode,14,14,p);
             p.setColor(0xFF72E0D0); p.setTextSize(Math.max(9,w*.017f));
-            c.drawText(stereoMode?"VR 3D":(passthroughMode?"العالم الحقيقي":"شاشة كاملة"),mode.centerX(),mode.centerY()+p.getTextSize()*.34f,p);
+            c.drawText(stereoMode?"VR 3D":(passthroughMode?"العالم الحقيقي":"2D كاملة"),mode.centerX(),mode.centerY()+p.getTextSize()*.34f,p);
         }
 
         private void drawEnvironmentPanel(Canvas c,float cx,float w,float h,float dockTop) {
@@ -353,9 +357,9 @@ public class MainActivity extends Activity implements SensorEventListener {
             float local=stereoMode?(x<half?x:x-half):x;
             float cx=w/2f,h=getHeight(),dockW=w*.88f,dockH=Math.max(74,h*.17f);
             if(y>=h*.045f && y<=h*.12f && local>=cx+w*.29f && local<=cx+w*.46f) {
-                if (stereoMode) { stereoMode=false; passthroughMode=true; }
-                else if (passthroughMode) { passthroughMode=false; stereoMode=false; }
-                else { stereoMode=true; passthroughMode=false; }
+                if (stereoMode) { stereoMode=false; passthroughMode=false; }
+                else if (!passthroughMode) { stereoMode=false; passthroughMode=true; }
+                else { passthroughMode=false; stereoMode=true; }
                 prefs.edit().putBoolean("stereo_mode",stereoMode).putBoolean("passthrough_mode",passthroughMode).apply();
                 vrView.setStereoMode(stereoMode);
                 vrView.setVisibility(passthroughMode ? View.GONE : View.VISIBLE);
