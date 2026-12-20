@@ -7,8 +7,8 @@ android {
         applicationId = "com.shinecon.vr"
         minSdk = 33
         targetSdk = 35
-        versionCode = 101
-        versionName = "1.0.1-no-shizuku"
+        versionCode = 102
+        versionName = "1.0.2-no-shizuku"
         ndk { abiFilters += "arm64-v8a" }
     }
     buildFeatures { aidl = true; buildConfig = true }
