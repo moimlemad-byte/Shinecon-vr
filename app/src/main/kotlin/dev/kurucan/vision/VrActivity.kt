@@ -85,7 +85,7 @@ class VrActivity : ComponentActivity(), GLSurfaceView.Renderer, Scene.Host {
         shell = ShellClient(this, onReady = { post { it.onShellReady() } }) {
             post {
                 it.closeAll()
-                it.toast("Lost connection to Shizuku")
+                it.toast("External app windows are unavailable on this device")
             }
         }
         shell.bind()
@@ -160,7 +160,7 @@ class VrActivity : ComponentActivity(), GLSurfaceView.Renderer, Scene.Host {
         camera.close()
         io.shutdownNow()
         Thread { if (io.awaitTermination(5, TimeUnit.SECONDS)) room.close() }.start()
-        // Killing the service process also closes all virtual displays.
+        // Release the optional external-display bridge.
         shell.unbind()
         super.onDestroy()
     }
@@ -242,7 +242,7 @@ class VrActivity : ComponentActivity(), GLSurfaceView.Renderer, Scene.Host {
     // ---------------------------------------------------------------- Scene.Host (called from the GL thread)
 
     override fun openWindow(window: AppWindow) {
-        // Without Shizuku or privileged system access, Android cannot place another app
+        // Android cannot place another app
         // inside our virtual display. Open it normally on the phone instead of leaving
         // a misleading blank VR panel.
         if (shell.service == null) {
@@ -258,7 +258,7 @@ class VrActivity : ComponentActivity(), GLSurfaceView.Renderer, Scene.Host {
         io.execute {
             if (window.closed) return@execute
             val error = try {
-                val service = shell.service ?: error("Shizuku is not connected")
+                val service = shell.service ?: error("External app window service is unavailable")
                 window.displayId = service.createDisplay("Vision: ${window.app.label}", w, h, AppWindow.DPI, window.surface)
                 service.launch(window.displayId, window.app.component)
             } catch (e: Exception) {
