@@ -26,6 +26,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     private float yawZero = 0f, pitchZero = 0f;
     private boolean powerSaving = true;
     private boolean pinned = false;
+    private boolean effectsEnabled = true, curvedScreen = false, screenVisible = true;
+    private float screenScale = 1.0f;
     private SharedPreferences prefs;
 
     @Override public void onCreate(Bundle state) {
@@ -39,11 +41,19 @@ public class MainActivity extends Activity implements SensorEventListener {
         prefs = getSharedPreferences("shinecon_vr", MODE_PRIVATE);
         powerSaving = prefs.getBoolean("power_saving", true);
         pinned = prefs.getBoolean("pinned", false);
+        effectsEnabled = prefs.getBoolean("effects", true);
+        curvedScreen = prefs.getBoolean("curved_screen", false);
+        screenVisible = prefs.getBoolean("screen_visible", true);
+        screenScale = prefs.getFloat("screen_scale", 1.0f);
         sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
         rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         FrameLayout root = new FrameLayout(this);
         vrView = new VrView(this);
         vrView.setEnvironment(prefs.getInt("environment", 0));
+        vrView.setScreenScale(screenScale);
+        vrView.setCurvedScreen(curvedScreen);
+        vrView.setEffectsEnabled(effectsEnabled);
+        vrView.setScreenVisible(screenVisible);
         root.addView(vrView, new FrameLayout.LayoutParams(-1, -1));
         root.addView(new DockOverlay(), new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
@@ -72,7 +82,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         private final String[] labels = {"البيئات", "تطبيقاتي", "الشاشة", "التحكم", "الإعدادات"};
         private int selected = 0;
         private int selectedEnvironment = prefs.getInt("environment", 0);
-        private boolean screenVisible = true;
+        private boolean screenVisible = MainActivity.this.screenVisible;
         private boolean pinned = false;
         private boolean expanded = true;
 
@@ -135,6 +145,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                 p.setColor(Color.WHITE); p.setTextSize(Math.max(9,w*.018f));
                 c.drawText(names[i],card.centerX(),card.bottom-panelH*.045f,p);
             }
+            p.setColor(0xFF246E69); c.drawRoundRect(new RectF(cx-panelW*.28f,top+panelH*.84f,cx+panelW*.28f,top+panelH*.96f),8,8,p);
+            p.setColor(Color.WHITE); p.setTextSize(Math.max(8,w*.017f)); c.drawText(effectsEnabled?"إيقاف المؤثرات":"تشغيل المؤثرات",cx,top+panelH*.93f,p);
         }
 
         private void drawSectionPanel(Canvas c,float cx,float w,float h,float dockTop) {
@@ -145,7 +157,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             c.drawText(heading,cx,top+panelH*.25f,p);
             String[] lines;
             if(selected==1) lines=new String[]{"لا توجد تطبيقات مضافة بعد","إضافة التطبيقات ستتاح في مرحلة الربط"};
-            else if(selected==2) lines=new String[]{screenVisible?"الشاشة الافتراضية: ظاهرة":"الشاشة الافتراضية: مخفية","اضغط لتبديل حالة الشاشة"};
+            else if(selected==2) lines=new String[]{screenVisible?"الشاشة الافتراضية: ظاهرة":"الشاشة الافتراضية: مخفية","الحجم: "+Math.round(screenScale*100)+"%  •  "+(curvedScreen?"منحنية":"مسطحة")};
             else if(selected==3) lines=new String[]{pinned?"الاتجاه مثبت":"الاتجاه غير مثبت","تثبيت اتجاه الرؤية أو تحريره"};
             else lines=new String[]{"وضع الطاقة: "+(powerSaving?"توفير ذكي":"أداء أعلى"),"إعادة توسيط الرؤية"};
             p.setTextSize(Math.max(10,w*.021f)); p.setColor(0xFFD5E0E7);
@@ -156,9 +168,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                 p.setColor(Color.WHITE); p.setTextSize(Math.max(9,w*.018f));
                 c.drawText(selected==3?"تثبيت / تحرير الاتجاه":"تبديل وضع الطاقة",cx,top+panelH*.89f,p);
             } else if(selected==2) {
-                p.setColor(0xFF246E69); c.drawRoundRect(new RectF(cx-panelW*.30f,top+panelH*.78f,cx+panelW*.30f,top+panelH*.94f),10,10,p);
+                p.setColor(0xFF293744); c.drawRoundRect(new RectF(cx-panelW*.43f,top+panelH*.77f,cx-panelW*.13f,top+panelH*.94f),10,10,p);
+                c.drawRoundRect(new RectF(cx-panelW*.10f,top+panelH*.77f,cx+panelW*.10f,top+panelH*.94f),10,10,p);
+                c.drawRoundRect(new RectF(cx+panelW*.13f,top+panelH*.77f,cx+panelW*.43f,top+panelH*.94f),10,10,p);
                 p.setColor(Color.WHITE); p.setTextSize(Math.max(9,w*.018f));
-                c.drawText("إظهار / إخفاء",cx,top+panelH*.89f,p);
+                c.drawText("−",cx-panelW*.28f,top+panelH*.89f,p); c.drawText("انحناء",cx,top+panelH*.89f,p); c.drawText("+",cx+panelW*.28f,top+panelH*.89f,p);
             }
         }
 
@@ -209,8 +223,16 @@ public class MainActivity extends Activity implements SensorEventListener {
                         selectedEnvironment=Math.max(0,Math.min(3,(int)((local-(panelLeft+panelW*.06f))/(itemW+7f))));
                         vrView.setEnvironment(selectedEnvironment);
                         prefs.edit().putInt("environment",selectedEnvironment).apply();
+                    } else if(selected==0 && y>panelTop+panelH*.82f) {
+                        effectsEnabled=!effectsEnabled; vrView.setEffectsEnabled(effectsEnabled); prefs.edit().putBoolean("effects",effectsEnabled).apply();
+                    } else if(selected==2 && y>=panelTop+panelH*.64f && y<panelTop+panelH*.76f) {
+                        screenVisible=!screenVisible; MainActivity.this.screenVisible=screenVisible; vrView.setScreenVisible(screenVisible); prefs.edit().putBoolean("screen_visible",screenVisible).apply();
                     } else if(selected==2 && y>=panelTop+panelH*.76f) {
-                        screenVisible=!screenVisible;
+                        float rel=local-cx;
+                        if(rel < -panelW*.13f) screenScale=Math.max(.65f,screenScale-.1f);
+                        else if(rel > panelW*.13f) screenScale=Math.min(1.45f,screenScale+.1f);
+                        else { curvedScreen=!curvedScreen; vrView.setCurvedScreen(curvedScreen); prefs.edit().putBoolean("curved_screen",curvedScreen).apply(); }
+                        vrView.setScreenScale(screenScale); prefs.edit().putFloat("screen_scale",screenScale).apply();
                     } else if(selected==3 && y>=panelTop+panelH*.76f) {
                         MainActivity.this.pinned=!MainActivity.this.pinned;
                         prefs.edit().putBoolean("pinned",MainActivity.this.pinned).apply();

@@ -1,22 +1,13 @@
 package com.shinecon.vr;
-
 import android.content.Context;
 import android.opengl.GLSurfaceView;
-
 public class VrView extends GLSurfaceView {
-    private final VrRenderer renderer;
-
-    public VrView(Context context) {
-        super(context);
-        setEGLContextClientVersion(2);
-        renderer = new VrRenderer();
-        setRenderer(renderer);
-        setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
-    }
-
-    public void setEnvironment(int value) { renderer.setEnvironment(value); }
-
-    public void setHeadOrientation(float yaw, float pitch, float roll) {
-        renderer.setHeadOrientation(yaw, pitch, roll);
-    }
+ private final VrRenderer renderer;
+ public VrView(Context context){super(context);setEGLContextClientVersion(2);renderer=new VrRenderer();setRenderer(renderer);setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);}
+ public void setEnvironment(int v){renderer.setEnvironment(v);}
+ public void setHeadOrientation(float y,float p,float r){renderer.setHeadOrientation(y,p,r);}
+ public void setScreenVisible(boolean v){renderer.setScreenVisible(v);}
+ public void setScreenScale(float v){renderer.setScreenScale(v);}
+ public void setCurvedScreen(boolean v){renderer.setCurvedScreen(v);}
+ public void setEffectsEnabled(boolean v){renderer.setEffectsEnabled(v);}
 }
