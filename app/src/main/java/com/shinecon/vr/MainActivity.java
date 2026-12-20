@@ -133,11 +133,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                 drawIcon(c,i,x,cy,Math.min(cell*.19f,dockH*.20f),i==selected?0xFF72E0D0:0xFFD4DEE5);
                 if(i==selected) {
                     p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER);
-                    p.setTextSize(Math.max(11,w*.023f));
+                    p.setTextSize(Math.min(17f,Math.max(11f,w*.023f)));
                     c.drawText(labels[i],x,top+dockH*.88f,p);
                 }
             }
-            p.setColor(0xFF9EABB6); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.max(9,w*.018f));
+            p.setColor(0xFF9EABB6); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.min(16f,Math.max(9f,w*.018f)));
             c.drawText("SHINECON VR",cx,top-9,p);
             RectF mode=new RectF(cx+w*.29f,h*.045f,cx+w*.46f,h*.12f);
             p.setColor(0xE817222D); c.drawRoundRect(mode,14,14,p);
@@ -148,7 +148,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         private void drawEnvironmentPanel(Canvas c,float cx,float w,float h,float dockTop) {
             float panelW=w*.78f, panelH=h*.24f, left=cx-panelW/2f, top=dockTop-panelH-h*.035f;
             p.setColor(0xE817222D); c.drawRoundRect(new RectF(left,top,left+panelW,top+panelH),20,20,p);
-            p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.max(13,w*.026f));
+            p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.min(21f,Math.max(13f,w*.026f)));
             c.drawText("اختر البيئة",cx,top+panelH*.23f,p);
             String[] names={"غابة ليلية","مخيم","شاطئ","جبال"};
             int[] colors={0xFF315A52,0xFF75543A,0xFF247B9A,0xFF687D91};
@@ -158,11 +158,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                 RectF card=new RectF(x,y,x+itemW,y+panelH*.43f);
                 p.setColor(i==selectedEnvironment?0xFF246E69:0xFF293744); c.drawRoundRect(card,12,12,p);
                 p.setColor(colors[i]); c.drawCircle(card.centerX(),card.centerY()-panelH*.035f,Math.min(itemW*.18f,panelH*.11f),p);
-                p.setColor(Color.WHITE); p.setTextSize(Math.max(9,w*.018f));
+                p.setColor(Color.WHITE); p.setTextSize(Math.min(16f,Math.max(9f,w*.018f)));
                 c.drawText(names[i],card.centerX(),card.bottom-panelH*.045f,p);
             }
             String[] weatherNames={"متوقف","مطر","ثلج","ضباب"};
-            p.setColor(0xFFD5E0E7); p.setTextSize(Math.max(8,w*.017f)); c.drawText("المؤثر: "+(effectsEnabled?weatherNames[weatherMode]:"متوقف"),cx,top+panelH*.78f,p);
+            p.setColor(0xFFD5E0E7); p.setTextSize(Math.min(16f,Math.max(8f,w*.017f))); c.drawText("المؤثر: "+(effectsEnabled?weatherNames[weatherMode]:"متوقف"),cx,top+panelH*.78f,p);
             p.setColor(0xFF246E69); c.drawRoundRect(new RectF(cx-panelW*.28f,top+panelH*.84f,cx+panelW*.28f,top+panelH*.96f),8,8,p);
             p.setColor(Color.WHITE); c.drawText("تغيير المؤثر",cx,top+panelH*.93f,p);
         }
@@ -170,7 +170,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         private void drawSectionPanel(Canvas c,float cx,float w,float h,float dockTop) {
             float panelW=w*.78f, panelH=h*.24f, left=cx-panelW/2f, top=dockTop-panelH-h*.035f;
             p.setColor(0xE817222D); c.drawRoundRect(new RectF(left,top,left+panelW,top+panelH),20,20,p);
-            p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.max(13,w*.026f));
+            p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.min(21f,Math.max(13f,w*.026f)));
             String heading=labels[selected];
             c.drawText(heading,cx,top+panelH*.25f,p);
             String[] lines;
@@ -178,18 +178,18 @@ public class MainActivity extends Activity implements SensorEventListener {
             else if(selected==2) lines=new String[]{screenVisible?"الشاشة الافتراضية: ظاهرة":"الشاشة الافتراضية: مخفية","الحجم: "+Math.round(screenScale*100)+"% • "+(curvedScreen?"منحنية":"مسطحة")+" • "+(secondScreen?"شاشتان":"شاشة واحدة")};
             else if(selected==3) lines=new String[]{MainActivity.this.pinned?"الاتجاه مثبت":"الاتجاه غير مثبت","تثبيت اتجاه الرؤية أو تحريره"};
             else lines=new String[]{"وضع الطاقة: "+(powerSaving?"توفير ذكي":"أداء أعلى"),"إعادة توسيط الرؤية"};
-            p.setTextSize(Math.max(10,w*.021f)); p.setColor(0xFFD5E0E7);
+            p.setTextSize(Math.min(19f,Math.max(10f,w*.021f))); p.setColor(0xFFD5E0E7);
             c.drawText(lines[0],cx,top+panelH*.53f,p);
             c.drawText(lines[1],cx,top+panelH*.70f,p);
             if(selected==3 || selected==4) {
                 p.setColor(0xFF246E69); c.drawRoundRect(new RectF(cx-panelW*.30f,top+panelH*.78f,cx+panelW*.30f,top+panelH*.94f),10,10,p);
-                p.setColor(Color.WHITE); p.setTextSize(Math.max(9,w*.018f));
+                p.setColor(Color.WHITE); p.setTextSize(Math.min(16f,Math.max(9f,w*.018f)));
                 c.drawText(selected==3?"تثبيت / تحرير الاتجاه":"تبديل وضع الطاقة",cx,top+panelH*.89f,p);
             } else if(selected==2) {
                 p.setColor(0xFF293744);
                 String[] controls={"−","+","نسبة",curvedScreen?"مسطح":"منحني",secondScreen?"شاشة 1":"شاشة 2","↔","↕",screenVisible?"إخفاء":"إظهار","إعادة"};
                 float step=panelW/9f;
-                for(int k=0;k<9;k++){float bx=left+step*(k+0.5f);c.drawRoundRect(new RectF(bx-step*.46f,top+panelH*.77f,bx+step*.46f,top+panelH*.94f),8,8,p);p.setColor(Color.WHITE);p.setTextSize(Math.max(7,w*.0135f));c.drawText(controls[k],bx,top+panelH*.89f,p);p.setColor(0xFF293744);}
+                for(int k=0;k<9;k++){float bx=left+step*(k+0.5f);c.drawRoundRect(new RectF(bx-step*.46f,top+panelH*.77f,bx+step*.46f,top+panelH*.94f),8,8,p);p.setColor(Color.WHITE);p.setTextSize(Math.min(14f,Math.max(7f,w*.0135f)));c.drawText(controls[k],bx,top+panelH*.89f,p);p.setColor(0xFF293744);}
             }
         }
 
