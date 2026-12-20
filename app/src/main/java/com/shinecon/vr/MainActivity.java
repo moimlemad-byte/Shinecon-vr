@@ -147,7 +147,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             c.drawText(lines[1],cx,top+panelH*.70f,p);
             if(selected==3 || selected==4) {
                 p.setColor(0xFF246E69); c.drawRoundRect(new RectF(cx-panelW*.30f,top+panelH*.78f,cx+panelW*.30f,top+panelH*.94f),10,10,p);
-                p.setColor(Color.WHITE); p.setTextSize(Math.max(9,w*.018f,p.getTextSize()));
+                p.setColor(Color.WHITE); p.setTextSize(Math.max(9,w*.018f));
                 c.drawText(selected==3?"تثبيت / تحرير الاتجاه":"تبديل وضع الطاقة",cx,top+panelH*.89f,p);
             } else if(selected==2) {
                 p.setColor(0xFF246E69); c.drawRoundRect(new RectF(cx-panelW*.30f,top+panelH*.78f,cx+panelW*.30f,top+panelH*.94f),10,10,p);
