@@ -7,7 +7,6 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
-import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -22,7 +21,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import rikka.shizuku.Shizuku
 
 /** Regular app screen: setup status, selection method and entry into VR. */
 class StartActivity : ComponentActivity() {
@@ -38,9 +36,6 @@ class StartActivity : ComponentActivity() {
         launch(pendingStereo)
     }
 
-    private val binderReady = Shizuku.OnBinderReceivedListener { runOnUiThread(::render) }
-    private val binderDead = Shizuku.OnBinderDeadListener { runOnUiThread(::render) }
-    private val permission = Shizuku.OnRequestPermissionResultListener { _, _ -> runOnUiThread(::render) }
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         prefs.hands = granted
         if (!granted) Toast.makeText(this, "Hand tracking doesn't work without camera permission", Toast.LENGTH_SHORT).show()
@@ -62,9 +57,6 @@ class StartActivity : ComponentActivity() {
                 insets
             }
         })
-        Shizuku.addBinderReceivedListenerSticky(binderReady)
-        Shizuku.addBinderDeadListener(binderDead)
-        Shizuku.addRequestPermissionResultListener(permission)
     }
 
     override fun onResume() {
@@ -73,9 +65,6 @@ class StartActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        Shizuku.removeBinderReceivedListener(binderReady)
-        Shizuku.removeBinderDeadListener(binderDead)
-        Shizuku.removeRequestPermissionResultListener(permission)
         super.onDestroy()
     }
 
@@ -85,16 +74,11 @@ class StartActivity : ComponentActivity() {
         list.addView(label("Put your phone in a headset and your apps open all around you.", 16f, 400, 0.75f).apply { setPadding(0, dp(6), 0, dp(24)) })
 
         card {
-            val state = ShellClient.state(this@StartActivity)
-            addView(label("App windows", 18f, 650))
-            val (message, action) = when (state) {
-                ShellClient.State.NOT_INSTALLED -> "Opening apps inside VR requires the free Shizuku app. No root needed." to "Install Shizuku"
-                ShellClient.State.NOT_RUNNING -> "Shizuku is installed but not running. Open it and complete “Start via Wireless debugging”. You need to repeat this after every reboot." to "Open Shizuku"
-                ShellClient.State.NO_PERMISSION -> "Shizuku is running. Last step: grant this app permission." to "Grant permission"
-                ShellClient.State.READY -> "Ready. Your apps will open as windows inside VR." to null
-            }
-            addView(label(message, 15f, 400, 0.8f).apply { setPadding(0, dp(6), 0, 0) })
-            if (action != null) addView(button(action, false) { resolve(state) }, params(top = 14))
+            addView(label("External apps", 18f, 650))
+            addView(label(
+                "This version does not use Shizuku. Android will open external apps on the phone screen; showing every installed app as an independent VR window needs additional system privileges that this phone does not provide.",
+                15f, 400, 0.8f,
+            ).apply { setPadding(0, dp(6), 0, 0) })
         }
 
         card {
@@ -138,21 +122,6 @@ class StartActivity : ComponentActivity() {
         startActivity(Intent(this, VrActivity::class.java))
     }
 
-    private fun resolve(state: ShellClient.State) {
-        val opened = runCatching {
-            when (state) {
-                ShellClient.State.NOT_INSTALLED ->
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${ShellClient.SHIZUKU}")))
-                ShellClient.State.NOT_RUNNING ->
-                    startActivity(packageManager.getLaunchIntentForPackage(ShellClient.SHIZUKU)!!)
-                ShellClient.State.NO_PERMISSION ->
-                    if (Shizuku.shouldShowRequestPermissionRationale()) startActivity(packageManager.getLaunchIntentForPackage(ShellClient.SHIZUKU)!!)
-                    else Shizuku.requestPermission(1)
-                ShellClient.State.READY -> Unit
-            }
-        }
-        if (opened.isFailure) Toast.makeText(this, "Couldn't open Shizuku", Toast.LENGTH_SHORT).show()
-    }
 
     private fun card(build: LinearLayout.() -> Unit) {
         val view = LinearLayout(this).apply {

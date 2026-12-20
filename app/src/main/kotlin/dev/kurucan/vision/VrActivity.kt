@@ -242,6 +242,17 @@ class VrActivity : ComponentActivity(), GLSurfaceView.Renderer, Scene.Host {
     // ---------------------------------------------------------------- Scene.Host (called from the GL thread)
 
     override fun openWindow(window: AppWindow) {
+        // Without Shizuku or privileged system access, Android cannot place another app
+        // inside our virtual display. Open it normally on the phone instead of leaving
+        // a misleading blank VR panel.
+        if (shell.service == null) {
+            launchOnPhone(window.app.component)
+            post {
+                it.close(window)
+                it.toast("Opened on phone. In-VR app windows need system privileges unavailable on this device.")
+            }
+            return
+        }
         val w = window.pixelW
         val h = window.pixelH
         io.execute {

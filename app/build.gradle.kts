@@ -29,8 +29,6 @@ dependencies {
         exclude(group = "com.google.android.play")
     }
     implementation("com.google.ar:core:1.58.0")
-    implementation("dev.rikka.shizuku:api:13.1.5")
-    implementation("dev.rikka.shizuku:provider:13.1.5")
     testImplementation("junit:junit:4.13.2")
 }
 val downloadHandModel by tasks.registering {
