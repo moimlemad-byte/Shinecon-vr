@@ -7,6 +7,7 @@ public class VrView extends GLSurfaceView {
  public void setEnvironment(int v){renderer.setEnvironment(v);}
  public void setHeadOrientation(float y,float p,float r){renderer.setHeadOrientation(y,p,r);}
  public void setScreenVisible(boolean v){renderer.setScreenVisible(v);}
+ public void setStereoMode(boolean v){renderer.setStereoMode(v);}
  public void setScreenScale(float v){renderer.setScreenScale(v);}
  public void setCurvedScreen(boolean v){renderer.setCurvedScreen(v);}
  public void setEffectsEnabled(boolean v){renderer.setEffectsEnabled(v);}

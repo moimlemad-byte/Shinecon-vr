@@ -11,7 +11,7 @@ import javax.microedition.khronos.opengles.GL10;
 public class VrRenderer implements GLSurfaceView.Renderer {
     private volatile float yaw, pitch, roll, screenScale=1.0f;
     private volatile int environment=0;
-    private volatile boolean screenVisible=true, effectsEnabled=true, curvedScreen=false, secondScreen=false;
+    private volatile boolean screenVisible=true, effectsEnabled=true, curvedScreen=false, secondScreen=false, stereoMode=true;
     private volatile int weatherMode=1;
     private volatile float screenAspect=1.777f;
     private int surfaceWidth, surfaceHeight, program, posHandle, yawHandle, pitchHandle, eyeHandle, envHandle;
@@ -57,11 +57,14 @@ public class VrRenderer implements GLSurfaceView.Renderer {
     @Override public void onSurfaceChanged(GL10 gl,int w,int h){surfaceWidth=w;surfaceHeight=h;GLES20.glViewport(0,0,w,h);}
     @Override public void onDrawFrame(GL10 gl){if(program==0)return;GLES20.glUseProgram(program);vertices.position(0);GLES20.glEnableVertexAttribArray(posHandle);GLES20.glVertexAttribPointer(posHandle,2,GLES20.GL_FLOAT,false,0,vertices);float t=(System.nanoTime()-startTime)/1.0e9f;
         GLES20.glUniform1f(timeHandle,t);GLES20.glUniform1i(effectsHandle,effectsEnabled?weatherMode:0);GLES20.glUniform1i(screenHandle,screenVisible?1:0);GLES20.glUniform1f(scaleHandle,screenScale);GLES20.glUniform1i(curveHandle,curvedScreen?1:0);GLES20.glUniform1i(secondHandle,secondScreen?1:0);GLES20.glUniform1f(aspectHandle,screenAspect);
-        int eyeW=surfaceWidth/2;drawEye(0,eyeW,-0.012f);drawEye(eyeW,surfaceWidth-eyeW,0.012f);GLES20.glDisableVertexAttribArray(posHandle);}
+        if(stereoMode) { int eyeW=surfaceWidth/2; drawEye(0,eyeW,-0.012f); drawEye(eyeW,surfaceWidth-eyeW,0.012f); }
+        else { drawEye(0,surfaceWidth,0.0f); }
+        GLES20.glDisableVertexAttribArray(posHandle);}
     private void drawEye(int x,int w,float eye){GLES20.glViewport(x,0,w,surfaceHeight);GLES20.glUniform1f(yawHandle,yaw);GLES20.glUniform1f(pitchHandle,pitch);GLES20.glUniform1f(eyeHandle,eye);GLES20.glUniform1i(envHandle,environment);GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP,0,4);}
     public void setEnvironment(int v){environment=Math.max(0,Math.min(3,v));}
     public void setHeadOrientation(float y,float p,float r){yaw=y;pitch=p;roll=r;}
     public void setScreenVisible(boolean v){screenVisible=v;}
+    public void setStereoMode(boolean v){stereoMode=v;}
     public void setScreenScale(float v){screenScale=Math.max(0.65f,Math.min(1.45f,v));}
     public void setCurvedScreen(boolean v){curvedScreen=v;}
     public void setEffectsEnabled(boolean v){effectsEnabled=v;}

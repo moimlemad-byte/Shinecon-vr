@@ -30,6 +30,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private float screenScale = 1.0f;
     private int weatherMode=1;
     private boolean secondScreen=false;
+    private boolean stereoMode=true;
     private float screenAspect=1.777f;
     private SharedPreferences prefs;
 
@@ -48,7 +49,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         curvedScreen = prefs.getBoolean("curved_screen", false);
         screenVisible = prefs.getBoolean("screen_visible", true);
         screenScale = prefs.getFloat("screen_scale", 1.0f);
-        weatherMode=prefs.getInt("weather_mode",1); secondScreen=prefs.getBoolean("second_screen",false); screenAspect=prefs.getFloat("screen_aspect",1.777f);
+        weatherMode=prefs.getInt("weather_mode",1); secondScreen=prefs.getBoolean("second_screen",false); screenAspect=prefs.getFloat("screen_aspect",1.777f); stereoMode=prefs.getBoolean("stereo_mode",true);
         sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
         rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         FrameLayout root = new FrameLayout(this);
@@ -59,6 +60,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         vrView.setEffectsEnabled(effectsEnabled);
         vrView.setWeatherMode(weatherMode); vrView.setSecondScreen(secondScreen); vrView.setScreenAspect(screenAspect);
         vrView.setScreenVisible(screenVisible);
+        vrView.setStereoMode(stereoMode);
         root.addView(vrView, new FrameLayout.LayoutParams(-1, -1));
         root.addView(new DockOverlay(), new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
@@ -94,9 +96,13 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            float half = getWidth() / 2f;
-            drawEye(canvas, 0, half);
-            drawEye(canvas, half, getWidth());
+            if(stereoMode) {
+                float half = getWidth() / 2f;
+                drawEye(canvas, 0, half);
+                drawEye(canvas, half, getWidth());
+            } else {
+                drawEye(canvas, 0, getWidth());
+            }
         }
 
         private void drawEye(Canvas c, float eyeLeft, float eyeRight) {
@@ -131,6 +137,10 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
             p.setColor(0xFF9EABB6); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.max(9,w*.018f));
             c.drawText("SHINECON VR",cx,top-9,p);
+            RectF mode=new RectF(cx+w*.29f,h*.045f,cx+w*.46f,h*.12f);
+            p.setColor(0xE817222D); c.drawRoundRect(mode,14,14,p);
+            p.setColor(0xFF72E0D0); p.setTextSize(Math.max(9,w*.017f));
+            c.drawText(stereoMode?"VR 3D":"شاشة كاملة",mode.centerX(),mode.centerY()+p.getTextSize()*.34f,p);
         }
 
         private void drawEnvironmentPanel(Canvas c,float cx,float w,float h,float dockTop) {
@@ -215,8 +225,16 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         @Override public boolean onTouchEvent(MotionEvent e) {
             if(e.getAction()!=MotionEvent.ACTION_UP) return true;
-            float half=getWidth()/2f, x=e.getX(), y=e.getY(), local=x<half?x:x-half;
-            float w=half,cx=w/2f,h=getHeight(),dockW=w*.88f,dockH=Math.max(62,h*.145f);
+            float half=getWidth()/2f, x=e.getX(), y=e.getY();
+            float w=stereoMode?half:getWidth();
+            float local=stereoMode?(x<half?x:x-half):x;
+            float cx=w/2f,h=getHeight(),dockW=w*.88f,dockH=Math.max(62,h*.145f);
+            if(y>=h*.045f && y<=h*.12f && local>=cx+w*.29f && local<=cx+w*.46f) {
+                stereoMode=!stereoMode;
+                prefs.edit().putBoolean("stereo_mode",stereoMode).apply();
+                vrView.setStereoMode(stereoMode);
+                invalidate(); return true;
+            }
             float left=cx-dockW/2f,top=h-dockH-h*.055f;
             if(!expanded){ expanded=true; invalidate(); return true; }
             if(y>=top-18 && y<=top+dockH+12 && local>=left && local<=left+dockW) {
