@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Vision" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:colorAccent">#FFFFFF</item>
+    </style>
+</resources>
