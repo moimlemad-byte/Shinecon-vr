@@ -22,6 +22,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     private VrView vrView;
     private final float[] rotationMatrix = new float[9];
     private final float[] orientation = new float[3];
+    private float yawZero = 0f, pitchZero = 0f;
+    private boolean powerSaving = true;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -54,7 +56,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (event.sensor.getType() != Sensor.TYPE_ROTATION_VECTOR) return;
         SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values);
         SensorManager.getOrientation(rotationMatrix, orientation);
-        vrView.setHeadOrientation(orientation[0], orientation[1], orientation[2]);
+        vrView.setHeadOrientation(orientation[0] - yawZero, orientation[1] - pitchZero, orientation[2]);
     }
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
 
@@ -63,6 +65,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         private final String[] labels = {"البيئات", "تطبيقاتي", "الشاشة", "التحكم", "الإعدادات"};
         private int selected = 0;
         private int selectedEnvironment = 0;
+        private boolean screenVisible = true;
         private boolean expanded = true;
 
         DockOverlay() { super(MainActivity.this); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
@@ -79,6 +82,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             float dockW=w*.88f, dockH=Math.max(62,h*.145f);
             float left=cx-dockW/2f, top=h-dockH-h*.055f;
             if (selected == 0) drawEnvironmentPanel(c,cx,w,h,top);
+            else drawSectionPanel(c,cx,w,h,top);
             if (!expanded) {
                 RectF pill=new RectF(cx-w*.15f,h-h*.12f,cx+w*.15f,h-h*.035f);
                 p.setColor(0xEE17232E); c.drawRoundRect(pill,24,24,p);
@@ -125,6 +129,31 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
         }
 
+        private void drawSectionPanel(Canvas c,float cx,float w,float h,float dockTop) {
+            float panelW=w*.78f, panelH=h*.24f, left=cx-panelW/2f, top=dockTop-panelH-h*.035f;
+            p.setColor(0xE817222D); c.drawRoundRect(new RectF(left,top,left+panelW,top+panelH),20,20,p);
+            p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.max(13,w*.026f));
+            String heading=labels[selected];
+            c.drawText(heading,cx,top+panelH*.25f,p);
+            String[] lines;
+            if(selected==1) lines=new String[]{"لا توجد تطبيقات مضافة بعد","إضافة التطبيقات ستتاح في مرحلة الربط"};
+            else if(selected==2) lines=new String[]{screenVisible?"الشاشة الافتراضية: ظاهرة":"الشاشة الافتراضية: مخفية","اضغط لتبديل حالة الشاشة"};
+            else if(selected==3) lines=new String[]{"التحكم باللمس مفعل","دعم يد Bluetooth قيد التطوير"};
+            else lines=new String[]{"إعادة توسيط الرؤية","وضع الطاقة: "+(powerSaving?"توفير ذكي":"أداء أعلى")};
+            p.setTextSize(Math.max(10,w*.021f)); p.setColor(0xFFD5E0E7);
+            c.drawText(lines[0],cx,top+panelH*.53f,p);
+            c.drawText(lines[1],cx,top+panelH*.70f,p);
+            if(selected==4) {
+                p.setColor(0xFF246E69); c.drawRoundRect(new RectF(cx-panelW*.30f,top+panelH*.78f,cx+panelW*.30f,top+panelH*.94f),10,10,p);
+                p.setColor(Color.WHITE); p.setTextSize(Math.max(9,w*.018f));
+                c.drawText("تبديل وضع الطاقة",cx,top+panelH*.89f,p);
+            } else if(selected==2) {
+                p.setColor(0xFF246E69); c.drawRoundRect(new RectF(cx-panelW*.30f,top+panelH*.78f,cx+panelW*.30f,top+panelH*.94f),10,10,p);
+                p.setColor(Color.WHITE); p.setTextSize(Math.max(9,w*.018f));
+                c.drawText("إظهار / إخفاء",cx,top+panelH*.89f,p);
+            }
+        }
+
         private void drawIcon(Canvas c,int type,float x,float y,float r,int color) {
             p.setColor(color); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(2,r*.18f));
             p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
@@ -164,12 +193,20 @@ public class MainActivity extends Activity implements SensorEventListener {
             if(y>=top-18 && y<=top+dockH+12 && local>=left && local<=left+dockW) {
                 int index=(int)((local-left)/(dockW/5f));
                 selected=Math.max(0,Math.min(4,index));
-            } else if(selected==0 && y>=top-dockH*.0f-h*.275f && y<top-10) {
+            } else if(y>=top-h*.29f && y<top-8) {
                 float panelW=w*.78f, panelH=h*.24f, panelLeft=cx-panelW/2f, panelTop=top-panelH-h*.035f;
-                if(local>=panelLeft && local<=panelLeft+panelW && y>=panelTop+panelH*.38f && y<=panelTop+panelH*.81f) {
-                    float itemW=(panelW*.88f-21f)/4f;
-                    selectedEnvironment=Math.max(0,Math.min(3,(int)((local-(panelLeft+panelW*.06f))/(itemW+7f))));
-                    vrView.setEnvironment(selectedEnvironment);
+                if(local>=panelLeft && local<=panelLeft+panelW && y>=panelTop && y<=panelTop+panelH) {
+                    if(selected==0 && y>=panelTop+panelH*.38f && y<=panelTop+panelH*.81f) {
+                        float itemW=(panelW*.88f-21f)/4f;
+                        selectedEnvironment=Math.max(0,Math.min(3,(int)((local-(panelLeft+panelW*.06f))/(itemW+7f))));
+                        vrView.setEnvironment(selectedEnvironment);
+                    } else if(selected==2 && y>=panelTop+panelH*.76f) {
+                        screenVisible=!screenVisible;
+                    } else if(selected==4 && y>=panelTop+panelH*.76f) {
+                        powerSaving=!powerSaving;
+                    } else if(selected==4) {
+                        yawZero=orientation[0]; pitchZero=orientation[1];
+                    }
                 }
             } else if(y>h*.90f) expanded=false;
             invalidate(); return true;
