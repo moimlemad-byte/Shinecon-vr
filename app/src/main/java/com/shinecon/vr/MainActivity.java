@@ -109,7 +109,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         private void drawEye(Canvas c, float eyeLeft, float eyeRight) {
             float w = eyeRight-eyeLeft, cx=(eyeLeft+eyeRight)/2f, h=getHeight();
-            float dockW=w*.88f, dockH=Math.max(62,h*.145f);
+            float dockW=w*.88f, dockH=Math.max(74,h*.17f);
             float left=cx-dockW/2f, top=h-dockH-h*.055f;
             if (selected == 0) drawEnvironmentPanel(c,cx,w,h,top);
             else drawSectionPanel(c,cx,w,h,top);
@@ -133,11 +133,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                 drawIcon(c,i,x,cy,Math.min(cell*.19f,dockH*.20f),i==selected?0xFF72E0D0:0xFFD4DEE5);
                 if(i==selected) {
                     p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER);
-                    p.setTextSize(Math.min(17f,Math.max(11f,w*.023f)));
+                    p.setTextSize(Math.min(22f,Math.max(14f,w*.030f)));
                     c.drawText(labels[i],x,top+dockH*.88f,p);
                 }
             }
-            p.setColor(0xFF9EABB6); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.min(16f,Math.max(9f,w*.018f)));
+            p.setColor(0xFF9EABB6); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.min(21f,Math.max(12f,w*.024f)));
             c.drawText("SHINECON VR",cx,top-9,p);
             RectF mode=new RectF(cx+w*.29f,h*.045f,cx+w*.46f,h*.12f);
             p.setColor(0xE817222D); c.drawRoundRect(mode,14,14,p);
@@ -146,31 +146,31 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
 
         private void drawEnvironmentPanel(Canvas c,float cx,float w,float h,float dockTop) {
-            float panelW=w*.78f, panelH=h*.24f, left=cx-panelW/2f, top=dockTop-panelH-h*.035f;
+            float panelW=w*.90f, panelH=h*.29f, left=cx-panelW/2f, top=dockTop-panelH-h*.035f;
             p.setColor(0xE817222D); c.drawRoundRect(new RectF(left,top,left+panelW,top+panelH),20,20,p);
-            p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.min(21f,Math.max(13f,w*.026f)));
+            p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.min(29f,Math.max(18f,w*.034f)));
             c.drawText("اختر البيئة",cx,top+panelH*.23f,p);
-            String[] names={"غابة ليلية","مخيم","شاطئ","جبال"};
-            int[] colors={0xFF315A52,0xFF75543A,0xFF247B9A,0xFF687D91};
-            float gap=7, itemW=(panelW*.88f-gap*3)/4f, y=top+panelH*.38f;
-            for(int i=0;i<4;i++) {
-                float x=left+panelW*.06f+i*(itemW+gap);
+            String[] names={"غابة ليلية","مخيم","شاطئ","جبال","مدينة","فضاء"};
+            int[] colors={0xFF315A52,0xFF75543A,0xFF247B9A,0xFF687D91,0xFF48566D,0xFF465A91};
+            float gap=5, itemW=(panelW*.90f-gap*5)/6f, y=top+panelH*.38f;
+            for(int i=0;i<6;i++) {
+                float x=left+panelW*.05f+i*(itemW+gap);
                 RectF card=new RectF(x,y,x+itemW,y+panelH*.43f);
                 p.setColor(i==selectedEnvironment?0xFF246E69:0xFF293744); c.drawRoundRect(card,12,12,p);
                 p.setColor(colors[i]); c.drawCircle(card.centerX(),card.centerY()-panelH*.035f,Math.min(itemW*.18f,panelH*.11f),p);
-                p.setColor(Color.WHITE); p.setTextSize(Math.min(16f,Math.max(9f,w*.018f)));
+                p.setColor(Color.WHITE); p.setTextSize(Math.min(21f,Math.max(12f,w*.024f)));
                 c.drawText(names[i],card.centerX(),card.bottom-panelH*.045f,p);
             }
             String[] weatherNames={"متوقف","مطر","ثلج","ضباب"};
-            p.setColor(0xFFD5E0E7); p.setTextSize(Math.min(16f,Math.max(8f,w*.017f))); c.drawText("المؤثر: "+(effectsEnabled?weatherNames[weatherMode]:"متوقف"),cx,top+panelH*.78f,p);
+            p.setColor(0xFFD5E0E7); p.setTextSize(Math.min(20f,Math.max(11f,w*.023f))); c.drawText("المؤثر: "+(effectsEnabled?weatherNames[weatherMode]:"متوقف"),cx,top+panelH*.78f,p);
             p.setColor(0xFF246E69); c.drawRoundRect(new RectF(cx-panelW*.28f,top+panelH*.84f,cx+panelW*.28f,top+panelH*.96f),8,8,p);
             p.setColor(Color.WHITE); c.drawText("تغيير المؤثر",cx,top+panelH*.93f,p);
         }
 
         private void drawSectionPanel(Canvas c,float cx,float w,float h,float dockTop) {
-            float panelW=w*.78f, panelH=h*.24f, left=cx-panelW/2f, top=dockTop-panelH-h*.035f;
+            float panelW=w*.90f, panelH=h*.29f, left=cx-panelW/2f, top=dockTop-panelH-h*.035f;
             p.setColor(0xE817222D); c.drawRoundRect(new RectF(left,top,left+panelW,top+panelH),20,20,p);
-            p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.min(21f,Math.max(13f,w*.026f)));
+            p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.min(29f,Math.max(18f,w*.034f)));
             String heading=labels[selected];
             c.drawText(heading,cx,top+panelH*.25f,p);
             String[] lines;
@@ -178,12 +178,12 @@ public class MainActivity extends Activity implements SensorEventListener {
             else if(selected==2) lines=new String[]{screenVisible?"الشاشة الافتراضية: ظاهرة":"الشاشة الافتراضية: مخفية","الحجم: "+Math.round(screenScale*100)+"% • "+(curvedScreen?"منحنية":"مسطحة")+" • "+(secondScreen?"شاشتان":"شاشة واحدة")};
             else if(selected==3) lines=new String[]{MainActivity.this.pinned?"الاتجاه مثبت":"الاتجاه غير مثبت","تثبيت اتجاه الرؤية أو تحريره"};
             else lines=new String[]{"وضع الطاقة: "+(powerSaving?"توفير ذكي":"أداء أعلى"),"إعادة توسيط الرؤية"};
-            p.setTextSize(Math.min(19f,Math.max(10f,w*.021f))); p.setColor(0xFFD5E0E7);
+            p.setTextSize(Math.min(25f,Math.max(15f,w*.029f))); p.setColor(0xFFD5E0E7);
             c.drawText(lines[0],cx,top+panelH*.53f,p);
             c.drawText(lines[1],cx,top+panelH*.70f,p);
             if(selected==3 || selected==4) {
                 p.setColor(0xFF246E69); c.drawRoundRect(new RectF(cx-panelW*.30f,top+panelH*.78f,cx+panelW*.30f,top+panelH*.94f),10,10,p);
-                p.setColor(Color.WHITE); p.setTextSize(Math.min(16f,Math.max(9f,w*.018f)));
+                p.setColor(Color.WHITE); p.setTextSize(Math.min(21f,Math.max(12f,w*.024f)));
                 c.drawText(selected==3?"تثبيت / تحرير الاتجاه":"تبديل وضع الطاقة",cx,top+panelH*.89f,p);
             } else if(selected==2) {
                 p.setColor(0xFF293744);
@@ -228,7 +228,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             float half=getWidth()/2f, x=e.getX(), y=e.getY();
             float w=stereoMode?half:getWidth();
             float local=stereoMode?(x<half?x:x-half):x;
-            float cx=w/2f,h=getHeight(),dockW=w*.88f,dockH=Math.max(62,h*.145f);
+            float cx=w/2f,h=getHeight(),dockW=w*.88f,dockH=Math.max(74,h*.17f);
             if(y>=h*.045f && y<=h*.12f && local>=cx+w*.29f && local<=cx+w*.46f) {
                 stereoMode=!stereoMode;
                 prefs.edit().putBoolean("stereo_mode",stereoMode).apply();
@@ -241,11 +241,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                 int index=(int)((local-left)/(dockW/5f));
                 selected=Math.max(0,Math.min(4,index));
             } else if(y>=top-h*.29f && y<top-8) {
-                float panelW=w*.78f, panelH=h*.24f, panelLeft=cx-panelW/2f, panelTop=top-panelH-h*.035f;
+                float panelW=w*.90f, panelH=h*.29f, panelLeft=cx-panelW/2f, panelTop=top-panelH-h*.035f;
                 if(local>=panelLeft && local<=panelLeft+panelW && y>=panelTop && y<=panelTop+panelH) {
                     if(selected==0 && y>=panelTop+panelH*.38f && y<=panelTop+panelH*.81f) {
-                        float itemW=(panelW*.88f-21f)/4f;
-                        selectedEnvironment=Math.max(0,Math.min(3,(int)((local-(panelLeft+panelW*.06f))/(itemW+7f))));
+                        float itemW=(panelW*.90f-25f)/6f;
+                        selectedEnvironment=Math.max(0,Math.min(5,(int)((local-(panelLeft+panelW*.05f))/(itemW+5f))));
                         vrView.setEnvironment(selectedEnvironment);
                         prefs.edit().putInt("environment",selectedEnvironment).apply();
                     } else if(selected==0 && y>panelTop+panelH*.82f) {
