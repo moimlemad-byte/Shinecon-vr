@@ -62,6 +62,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final String[] labels = {"البيئات", "تطبيقاتي", "الشاشة", "التحكم", "الإعدادات"};
         private int selected = 0;
+        private int selectedEnvironment = 0;
         private boolean expanded = true;
 
         DockOverlay() { super(MainActivity.this); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
@@ -77,6 +78,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             float w = eyeRight-eyeLeft, cx=(eyeLeft+eyeRight)/2f, h=getHeight();
             float dockW=w*.88f, dockH=Math.max(62,h*.145f);
             float left=cx-dockW/2f, top=h-dockH-h*.055f;
+            if (selected == 0) drawEnvironmentPanel(c,cx,w,h,top);
             if (!expanded) {
                 RectF pill=new RectF(cx-w*.15f,h-h*.12f,cx+w*.15f,h-h*.035f);
                 p.setColor(0xEE17232E); c.drawRoundRect(pill,24,24,p);
@@ -103,6 +105,24 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
             p.setColor(0xFF9EABB6); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.max(9,w*.018f));
             c.drawText("SHINECON VR",cx,top-9,p);
+        }
+
+        private void drawEnvironmentPanel(Canvas c,float cx,float w,float h,float dockTop) {
+            float panelW=w*.78f, panelH=h*.24f, left=cx-panelW/2f, top=dockTop-panelH-h*.035f;
+            p.setColor(0xE817222D); c.drawRoundRect(new RectF(left,top,left+panelW,top+panelH),20,20,p);
+            p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(Math.max(13,w*.026f));
+            c.drawText("اختر البيئة",cx,top+panelH*.23f,p);
+            String[] names={"غابة ليلية","مخيم","شاطئ","جبال"};
+            int[] colors={0xFF315A52,0xFF75543A,0xFF247B9A,0xFF687D91};
+            float gap=7, itemW=(panelW*.88f-gap*3)/4f, y=top+panelH*.38f;
+            for(int i=0;i<4;i++) {
+                float x=left+panelW*.06f+i*(itemW+gap);
+                RectF card=new RectF(x,y,x+itemW,y+panelH*.43f);
+                p.setColor(i==selectedEnvironment?0xFF246E69:0xFF293744); c.drawRoundRect(card,12,12,p);
+                p.setColor(colors[i]); c.drawCircle(card.centerX(),card.centerY()-panelH*.035f,Math.min(itemW*.18f,panelH*.11f),p);
+                p.setColor(Color.WHITE); p.setTextSize(Math.max(9,w*.018f));
+                c.drawText(names[i],card.centerX(),card.bottom-panelH*.045f,p);
+            }
         }
 
         private void drawIcon(Canvas c,int type,float x,float y,float r,int color) {
@@ -144,6 +164,13 @@ public class MainActivity extends Activity implements SensorEventListener {
             if(y>=top-18 && y<=top+dockH+12 && local>=left && local<=left+dockW) {
                 int index=(int)((local-left)/(dockW/5f));
                 selected=Math.max(0,Math.min(4,index));
+            } else if(selected==0 && y>=top-dockH*.0f-h*.275f && y<top-10) {
+                float panelW=w*.78f, panelH=h*.24f, panelLeft=cx-panelW/2f, panelTop=top-panelH-h*.035f;
+                if(local>=panelLeft && local<=panelLeft+panelW && y>=panelTop+panelH*.38f && y<=panelTop+panelH*.81f) {
+                    float itemW=(panelW*.88f-21f)/4f;
+                    selectedEnvironment=Math.max(0,Math.min(3,(int)((local-(panelLeft+panelW*.06f))/(itemW+7f))));
+                    vrView.setEnvironment(selectedEnvironment);
+                }
             } else if(y>h*.90f) expanded=false;
             invalidate(); return true;
         }

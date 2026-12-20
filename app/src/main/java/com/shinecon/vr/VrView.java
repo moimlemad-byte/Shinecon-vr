@@ -14,6 +14,8 @@ public class VrView extends GLSurfaceView {
         setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
     }
 
+    public void setEnvironment(int value) { renderer.setEnvironment(value); }
+
     public void setHeadOrientation(float yaw, float pitch, float roll) {
         renderer.setHeadOrientation(yaw, pitch, roll);
     }

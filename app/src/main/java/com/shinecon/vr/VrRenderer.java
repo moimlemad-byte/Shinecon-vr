@@ -7,7 +7,10 @@ import javax.microedition.khronos.opengles.GL10;
 
 public class VrRenderer implements GLSurfaceView.Renderer {
     private volatile float yaw, pitch, roll;
+    private volatile int environment = 0;
     private int width, height;
+
+    public void setEnvironment(int value) { environment = Math.max(0, Math.min(3, value)); }
 
     public void setHeadOrientation(float y, float p, float r) {
         yaw = y; pitch = p; roll = r;
@@ -41,12 +44,20 @@ public class VrRenderer implements GLSurfaceView.Renderer {
         float sky = clamp(0.20f + (float)Math.sin(yaw + eyeOffset) * 0.07f, 0.08f, 0.45f);
         float horizon = clamp(0.30f + (float)Math.sin(pitch) * 0.12f, 0.12f, 0.55f);
 
-        GLES20.glClearColor(sky * 0.55f, sky * 0.78f, sky, 1f);
+        float red=sky*.55f, green=sky*.78f, blue=sky;
+        if(environment==0){ red*=.55f; green*=.85f; }
+        else if(environment==1){ red*=1.35f; green*=.85f; blue*=.62f; }
+        else if(environment==2){ red*=.55f; green*=1.08f; blue=Math.min(1f,blue*1.35f); }
+        else { red*=.82f; green*=.92f; blue*=1.12f; }
+        GLES20.glClearColor(clamp(red,0f,1f),clamp(green,0f,1f),clamp(blue,0f,1f),1f);
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
 
         int bandHeight = Math.max(1, (int)(height * horizon));
         GLES20.glScissor(x, 0, w, bandHeight);
-        GLES20.glClearColor(0.035f, 0.12f, 0.09f, 1f);
+        if(environment==0) GLES20.glClearColor(0.025f,0.09f,0.065f,1f);
+        else if(environment==1) GLES20.glClearColor(0.16f,0.095f,0.045f,1f);
+        else if(environment==2) GLES20.glClearColor(0.06f,0.28f,0.36f,1f);
+        else GLES20.glClearColor(0.22f,0.27f,0.31f,1f);
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
     }
 
